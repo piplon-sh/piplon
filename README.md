@@ -58,7 +58,7 @@ The first probe sets STATE, so a bad key shows as `down` at once; after that STA
 go install github.com/piplon-sh/piplon/cmd/piplon@latest
 ```
 
-It needs Go 1.26 or later. Release binaries, a Homebrew tap and container images come with the first release: see [Planned](#planned).
+It needs Go 1.26 or later. Release binaries, a Homebrew tap and container images come with the first release: see [Planned](#planned). To run piplon as a service, with systemd, Docker or Kubernetes, see [docs/RUNNING.md](docs/RUNNING.md).
 
 ## Quick start
 
