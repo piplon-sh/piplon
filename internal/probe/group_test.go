@@ -169,17 +169,18 @@ func TestUnsentProbeKeepsNoReservation(t *testing.T) {
 	t.Run("cancelled waiting for a slot", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			r := &recorder{}
-			// One slot: d takes it and runs until cancelled, g waits for it.
-			// d cancelled reports no tokens with its error, so costs 0.
-			d, g := &fakeProber{took: time.Hour}, &fakeProber{took: time.Second}
+			// One slot for a cycle of two sent at once: either may take it,
+			// and it runs until cancelled, which reports no tokens with its
+			// error, so costs 0. The other waits for the slot until shutdown.
+			d, g := &fakeProber{took: time.Hour}, &fakeProber{took: time.Hour}
 			s := newScheduler(t, r, pair(d, g)...)
 			s.Concurrency, s.Timeout = 1, 2*time.Hour
 			runFor(t, s, 10*time.Second)
-			if g.calls.Load() != 0 {
-				t.Fatalf("g was sent, want it still waiting for the slot")
+			if sent := d.calls.Load() + g.calls.Load(); sent != 1 {
+				t.Fatalf("%d probes sent, want 1: the other one waits for the slot", sent)
 			}
 			if got := s.Budget.Spent(); got != 0 {
-				t.Errorf("spent %v USD after shutdown, want 0: g's reservation of %v must be released",
+				t.Errorf("spent %v USD after shutdown, want 0: the waiting probe's reservation of %v must be released",
 					got, estimate(config.DefaultPrice, loadScenario(t), 0))
 			}
 		})
