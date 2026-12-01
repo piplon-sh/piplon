@@ -1,0 +1,40 @@
+{
+  "attachments": [
+    {
+      "color": "#D98B0F",
+      "fallback": "piplon · anthropic-via-gateway is cache_miss\nProbable cause: the gateway drops the prompt-cache markers or rewrites the prompt: anthropic-direct read the cache in the same cycle\nMeasured: cache not read, anthropic-direct read it in the same cycle\nIncident #14 · standard-v2 · opened 2026-11-03 09:02 UTC",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*🟠 anthropic-via-gateway is cache_miss*"
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Cause*\nthe gateway drops the prompt-cache markers or rewrites the prompt: anthropic-direct read the cache in the same cycle"
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Measured*\n`cache not read, anthropic-direct read it in the same cycle`"
+          }
+        },
+        {
+          "type": "context",
+          "elements": [
+            {
+              "type": "mrkdwn",
+              "text": "#14 · standard-v2 · since 2026-11-03 09:02 UTC"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

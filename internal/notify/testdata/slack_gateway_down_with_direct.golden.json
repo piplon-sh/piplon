@@ -1,0 +1,40 @@
+{
+  "attachments": [
+    {
+      "color": "#D9480F",
+      "fallback": "piplon · anthropic-via-gateway is down\nProbable cause: the provider fails on the direct path too (anthropic-direct, incident #12): the provider is overloaded\nMeasured: turn 1: http 529: overloaded_error: Overloaded\nIncident #15 · standard-v2 · opened 2026-11-03 09:02 UTC",
+      "blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*🔴 anthropic-via-gateway is down*"
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Cause*\nthe provider fails on the direct path too (anthropic-direct, incident #12): the provider is overloaded"
+          }
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Measured*\n`turn 1: http 529: overloaded_error: Overloaded`"
+          }
+        },
+        {
+          "type": "context",
+          "elements": [
+            {
+              "type": "mrkdwn",
+              "text": "#15 · standard-v2 · since 2026-11-03 09:02 UTC"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

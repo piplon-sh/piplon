@@ -73,6 +73,8 @@ func TestSlackMessages(t *testing.T) {
 		{"slack_updated_slow.golden.json", store.Notification{Event: store.EventUpdated, Incident: slow}},
 		{"slack_resolved.golden.json", store.Notification{Event: store.EventClosed, Incident: resolved}},
 		{"slack_closed_without_resolution.golden.json", store.Notification{Event: store.EventClosed, Incident: removed}},
+		{"slack_gateway_cache_miss.golden.json", store.Notification{Event: store.EventOpened, Incident: gatewayCacheMiss()}},
+		{"slack_gateway_down_with_direct.golden.json", store.Notification{Event: store.EventOpened, Incident: gatewayDownWithDirect()}},
 	} {
 		t.Run(tt.file, func(t *testing.T) {
 			srv, body := capture(t, http.StatusOK)
