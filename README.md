@@ -62,7 +62,7 @@ It needs Go 1.26 or later. Release binaries, a Homebrew tap and container images
 
 ## Quick start
 
-The example below is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets.
+The example below is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets. Every field, its default and its limits are in [docs/CONFIG.md](docs/CONFIG.md).
 
 ```yaml
 # piplon.yaml
