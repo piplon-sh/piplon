@@ -1,0 +1,3 @@
+{"event":"messageStart","payload":{"p":"abcdefghijkl","role":"assistant"}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"text":"REA"},"p":"abcd"}}
+{"error":"InternalFailure","message":"The request processing has failed because of an unknown error."}

@@ -1,0 +1,5 @@
+{"event":"messageStart","payload":{"p":"abcdefghijkl","role":"assistant"}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"text":"REA"},"p":"abcd"}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"text":"DY"},"p":"abcdefg"}}
+{"event":"contentBlockStop","payload":{"contentBlockIndex":0,"p":"ab"}}
+{"event":"messageStop","payload":{"p":"abcdef","stopReason":"end_turn"}}

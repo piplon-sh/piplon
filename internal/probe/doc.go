@@ -43,14 +43,34 @@
 // reasoning model short of output tokens is not taken for an empty reply.
 // Turn.ReasoningLimit reports it.
 //
-// Both adapters take MaxOutputTokens, which replaces the scenario's output
+// Bedrock is the adapter for the Amazon Bedrock ConverseStream API, one
+// request shape for every model Bedrock serves. It follows the same turn and
+// stopping rules, and puts cache points ({"cachePoint":{"type":"default"}})
+// where Anthropic puts its cache markers. The model or inference profile ID
+// is percent-encoded in the path, colon included, as AWS signs it. A Signer
+// authenticates each finished request just before it is sent; without one,
+// or when it fails, nothing is sent and the turn records "sign request: …".
+// The answer is an AWS event stream (binary frames with CRC32 checksums),
+// read by readEventStream: the first text delta is the first token
+// (reasoningContent deltas are not), messageStop gives the stop reason and
+// the metadata event after it the usage, cacheReadInputTokens and
+// cacheWriteInputTokens included. A stream that ends before messageStop or
+// before metadata, or inside a frame, is cut; a frame that fails its checks
+// is a transport error. An exception event (throttlingException…) or an
+// event-stream error records its name as ProviderError, capitalized like the
+// HTTP error (ThrottlingException), which comes from the X-Amzn-ErrorType
+// header or the body's __type. A stop reason of guardrail_intervened or
+// content_filtered is "refused: <reason>"; max_tokens with only reasoning is
+// errReasoningLimit.
+//
+// All adapters take MaxOutputTokens, which replaces the scenario's output
 // limit, and OpenAI takes ReasoningEffort, sent as reasoning_effort; zero
 // values send the scenario's request unchanged. The Budget estimate prices a
 // Job at its own MaxOutputTokens.
 //
 // ForTarget returns the adapter for a configured target's format; formats the
-// config accepts but no adapter implements yet (bedrock, google) wrap
-// ErrUnsupported. ollama uses the OpenAI adapter.
+// config accepts but piplon cannot probe yet wrap ErrUnsupported: google, and
+// bedrock until it signs with AWS credentials. ollama uses the OpenAI adapter.
 //
 // Scheduler runs one Job per target until its context is cancelled. A Job
 // whose CompareWith names another Job is probed in the same cycle as it: the

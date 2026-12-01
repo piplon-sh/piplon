@@ -1,0 +1,3 @@
+{"event":"messageStart","payload":{"p":"abcdefghijkl","role":"assistant"}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"text":"REA"},"p":"abcd"}}
+{"exception":"throttlingException","payload":{"message":"Too many requests, please wait before trying again."}}
