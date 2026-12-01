@@ -92,9 +92,17 @@ func (r *checkReport) text(w io.Writer) error {
 		header = append(header, plural(r.opts.retries, "retry"))
 	}
 
+	// Each gateway under its direct target, as in the run table; the others
+	// in config order.
+	names := make([]string, len(r.results))
+	for i, t := range r.results {
+		names[i] = t.target.Name
+	}
+	order, under := grouped(names, func(i int) string { return r.results[i].target.CompareWith })
 	rows := make([][]string, len(r.results))
 	styles := make([]lipgloss.Style, len(r.results))
-	for i, t := range r.results {
+	for i, k := range order {
+		t := r.results[k]
 		result, note := "pass", strings.Join(t.failures, "; ")
 		if len(t.failures) > 0 {
 			result = "FAIL"
@@ -115,7 +123,11 @@ func (r *checkReport) text(w io.Writer) error {
 		case len(t.failures) > 0:
 			styles[i] = yellow
 		}
-		rows[i] = []string{t.target.Name, result, string(t.verdict.State), ms(t.ttft), cacheOf(t), fmt.Sprintf("%.4f USD", t.costUSD), strings.TrimSpace(note)}
+		name := t.target.Name
+		if under[i] {
+			name = "↳ " + name
+		}
+		rows[i] = []string{name, result, string(t.verdict.State), ms(t.ttft), cacheOf(t), fmt.Sprintf("%.4f USD", t.costUSD), strings.TrimSpace(note)}
 	}
 	tbl := table.New().Headers("TARGET", "RESULT", "STATE", "TTFT p50", "CACHE", "COST", "NOTE").Rows(rows...).
 		Border(lipgloss.HiddenBorder()).BorderTop(false).BorderBottom(false).

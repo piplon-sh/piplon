@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/piplon-sh/piplon/internal/analyze"
+	"github.com/piplon-sh/piplon/internal/config"
 	"github.com/piplon-sh/piplon/internal/probe"
 	"github.com/piplon-sh/piplon/internal/store"
 )
@@ -24,12 +25,13 @@ type liveTable struct {
 	w     io.Writer
 	width func() int
 
-	mu      sync.Mutex
-	header  func() string
-	db      store.Store
-	rows    map[string]*row
-	lastErr string
-	drawn   int // lines of the previous frame, to move back over them
+	mu        sync.Mutex
+	header    func() string
+	db        store.Store
+	cacheFrom int // the scenario's first turn expected to read the cache
+	rows      map[string]*row
+	lastErr   string
+	drawn     int // lines of the previous frame, to move back over them
 }
 
 // logger returns a logger whose errors appear under the table.
@@ -54,23 +56,30 @@ func (e errLine) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// start shows one pending row per target. header is called on every frame.
-func (l *liveTable) start(header func() string, targets []string, db store.Store) {
+// start shows one pending row per target. header is called on every frame;
+// cacheFrom is the scenario's first turn expected to read the cache.
+func (l *liveTable) start(header func() string, targets []config.Target, cacheFrom int, db store.Store) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.header, l.db = header, db
+	l.header, l.db, l.cacheFrom = header, db, cacheFrom
 	l.rows = make(map[string]*row, len(targets))
 	for _, t := range targets {
-		l.rows[t] = &row{Target: t, State: statePending, Cache: "-"}
+		l.rows[t.Name] = &row{Target: t.Name, State: statePending, Cache: "-", CompareWith: t.CompareWith}
 	}
 }
 
 // update applies one outcome, the target's status after it and its last hour
-// of samples.
+// of samples. A probe of a gateway or of a direct target also refreshes the
+// comparison note of every gateway it concerns.
 func (l *liveTable) update(ctx context.Context, o probe.Outcome, st analyze.Status) {
-	samples, err := l.db.Samples(ctx, store.Query{Target: o.Target, Since: time.Now().Add(-time.Hour)})
+	since := time.Now().Add(-time.Hour)
+	samples, err := l.db.Samples(ctx, store.Query{Target: o.Target, Since: since})
+	notes := l.pairNotes(ctx, o.Target, since)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	for name, note := range notes {
+		l.rows[name].Pair = note
+	}
 	r := l.rows[o.Target]
 	if r == nil {
 		return
@@ -79,6 +88,33 @@ func (l *liveTable) update(ctx context.Context, o probe.Outcome, st analyze.Stat
 	if err == nil {
 		r.applyStats(samples)
 	}
+}
+
+// pairNotes works out the comparison note of every gateway target concerns:
+// itself if it is one, and each one compared with it. A gateway whose
+// samples cannot be read keeps its note.
+func (l *liveTable) pairNotes(ctx context.Context, target string, since time.Time) map[string]string {
+	l.mu.Lock()
+	pairs := map[string]string{} // gateway → direct target
+	for name, r := range l.rows {
+		if r.CompareWith != "" && (name == target || r.CompareWith == target) {
+			pairs[name] = r.CompareWith
+		}
+	}
+	l.mu.Unlock()
+	notes := make(map[string]string, len(pairs))
+	for gateway, direct := range pairs {
+		d, err := l.db.Samples(ctx, store.Query{Target: direct, Since: since})
+		if err != nil {
+			continue
+		}
+		g, err := l.db.Samples(ctx, store.Query{Target: gateway, Since: since})
+		if err != nil {
+			continue
+		}
+		notes[gateway] = pairNote(analyze.SummarizePair(d, g, l.cacheFrom))
+	}
+	return notes
 }
 
 // run redraws every redrawEvery until ctx is cancelled, then draws a last
