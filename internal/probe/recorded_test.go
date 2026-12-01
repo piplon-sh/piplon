@@ -42,8 +42,9 @@ func checkRecorded(t *testing.T, res Result, want int) {
 		if turn.InputTokens+turn.CacheReadTokens+turn.CacheWriteTokens == 0 || turn.OutputTokens == 0 {
 			t.Errorf("turn %d: no usage parsed from the recording: %+v", i+1, turn)
 		}
-		t.Logf("turn %d: expect_ok=%v in=%d out=%d cache_read=%d cache_write=%d",
-			i+1, turn.ExpectOK, turn.InputTokens, turn.OutputTokens, turn.CacheReadTokens, turn.CacheWriteTokens)
+		// TTFT and total measure the local replay server, not the provider.
+		t.Logf("turn %d: expect_ok=%v in=%d out=%d cache_read=%d cache_write=%d ttft=%v total=%v",
+			i+1, turn.ExpectOK, turn.InputTokens, turn.OutputTokens, turn.CacheReadTokens, turn.CacheWriteTokens, turn.TTFT, turn.Total)
 	}
 }
 
@@ -97,6 +98,68 @@ func TestGroqRecordedErrors(t *testing.T) {
 				t.Errorf("got %+v, want status %d with the provider's error named", turn, tt.status)
 			}
 			t.Logf("provider_error=%q error=%q", turn.ProviderError, turn.Error)
+		})
+	}
+}
+
+// TestBedrockRecorded replays real ConverseStream frames. Beyond what any
+// success shows, it checks that inputTokens leaves out the tokens read from
+// the cache, as the adapter assumes; if Bedrock counted them, InputTokens
+// would need them subtracted, as the openai adapter does.
+func TestBedrockRecorded(t *testing.T) {
+	var replies []bedrockReply
+	for i := 1; ; i++ {
+		name := filepath.Join("recorded", "turn"+strconv.Itoa(i)+".eventstream")
+		if _, err := os.Stat(filepath.Join("testdata", "bedrock", name)); err != nil {
+			break
+		}
+		replies = append(replies, bedrockReply{status: 200, fixture: name})
+	}
+	if len(replies) == 0 {
+		t.Skip("no recordings in testdata/bedrock/recorded; see testdata/bedrock/README.md")
+	}
+	_, b, _ := newFakeBedrock(t, replies...)
+	res := b.Probe(t.Context(), loadScenario(t))
+	checkRecorded(t, res, len(replies))
+	for i, turn := range res.Turns {
+		if turn.CacheReadTokens > 0 && turn.InputTokens >= turn.CacheReadTokens {
+			t.Errorf("turn %d: inputTokens %d with %d read from the cache: it seems to include them", i+1, turn.InputTokens, turn.CacheReadTokens)
+		}
+	}
+}
+
+// TestBedrockRecordedErrors replays real error bodies. The error type comes
+// in a header, which the record tool never saves: the table gives the type
+// the tool printed. Each message must hold what analyze looks for. Each case
+// is skipped until it is recorded.
+func TestBedrockRecordedErrors(t *testing.T) {
+	for _, tt := range []struct {
+		file, errorType string
+		status          int
+		contains        string // what analyze matches in the message, if anything
+	}{
+		{"model_invalid_400.json", "ValidationException", 400, "model identifier is invalid"},
+		{"on_demand_unsupported_400.json", "ValidationException", 400, "on-demand throughput"},
+		{"denied_403.json", "AccessDeniedException", 403, ""},
+		{"model_legacy_404.json", "ResourceNotFoundException", 404, "marked by provider as Legacy"},
+		{"use_case_missing_404.json", "ResourceNotFoundException", 404, "use case details have not been submitted"},
+		{"temperature_deprecated_400.json", "ValidationException", 400, "is deprecated for this model"},
+		{"model_not_available_403.json", "AccessDeniedException", 403, "is not available for this account"},
+	} {
+		t.Run(tt.file, func(t *testing.T) {
+			if _, err := os.Stat(filepath.Join("testdata", "bedrock", tt.file)); err != nil {
+				t.Skipf("not recorded; see testdata/bedrock/README.md")
+			}
+			_, b, _ := newFakeBedrock(t, bedrockReply{status: tt.status, fixture: tt.file, errorType: tt.errorType})
+			res := b.Probe(t.Context(), loadScenario(t))
+			if len(res.Turns) != 1 {
+				t.Fatalf("got %d turns, want the conversation to stop at turn 1", len(res.Turns))
+			}
+			turn := res.Turns[0]
+			if turn.HTTPStatus != tt.status || turn.ProviderError != tt.errorType || !strings.Contains(turn.Error, tt.contains) {
+				t.Errorf("got %+v, want status %d, %s, and %q in the message", turn, tt.status, tt.errorType, tt.contains)
+			}
+			t.Logf("error=%q", turn.Error)
 		})
 	}
 }

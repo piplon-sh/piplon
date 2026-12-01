@@ -15,9 +15,16 @@ const (
 // cause is the probable cause of a failed turn, one sentence an operator can
 // act on. s is the state the turn was judged.
 func cause(s State, t probe.Turn) string {
+	// The provider's own name for the error decides first, before the state
+	// and the status: a Legacy model is gone, with a cause of its own.
+	if c, ok := providerCause(t); ok {
+		return c
+	}
 	switch {
 	case s == Gone:
 		return "the model is not found: retired, renamed, or not enabled for this key or region"
+	case s == Refused && t.Error == "refused: guardrail_intervened":
+		return causeGuardrail
 	case s == Refused:
 		if category, ok := strings.CutPrefix(t.Error, "refused: "); ok {
 			return "the model declined the scenario (category " + category + ")"
@@ -27,6 +34,8 @@ func cause(s State, t probe.Turn) string {
 		return "the model spent its output tokens reasoning: set reasoning_effort or max_output_tokens for this target"
 	case t.Error == "":
 		return "the answer did not have the expected shape"
+	case t.SigningFailed():
+		return causeUnsigned
 	case t.Error == "timeout":
 		return "no complete answer within the timeout: the provider or the network is slow"
 	case t.Error == "tool call instead of text":
@@ -42,7 +51,7 @@ func cause(s State, t probe.Turn) string {
 	case t.HTTPStatus == 400 || t.HTTPStatus == 422:
 		return "the request was rejected: the model name or a parameter is not accepted"
 	case t.HTTPStatus >= 500:
-		return "the provider or a gateway returned a server error"
+		return causeServer
 	case t.HTTPStatus == 0:
 		return "no HTTP answer: DNS, TLS or the network between this host and the provider"
 	}

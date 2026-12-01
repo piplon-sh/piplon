@@ -49,7 +49,8 @@
 // where Anthropic puts its cache markers. The model or inference profile ID
 // is percent-encoded in the path, colon included, as AWS signs it. A Signer
 // authenticates each finished request just before it is sent; without one,
-// or when it fails, nothing is sent and the turn records "sign request: …".
+// or when it fails, nothing is sent and the turn records "sign request: …";
+// Turn.SigningFailed reports it.
 // The answer is an AWS event stream (binary frames with CRC32 checksums),
 // read by readEventStream: the first text delta is the first token
 // (reasoningContent deltas are not), messageStop gives the stop reason and
