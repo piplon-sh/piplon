@@ -24,7 +24,7 @@ builds:
 archives:
   - formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    files: [LICENSE, README.md, scenarios/*]
+    files: [LICENSE, README.md, scenarios/*.yaml]
 
 checksum:
   name_template: checksums.txt
@@ -41,6 +41,10 @@ signs:
 changelog:
   use: github
   sort: asc
+  # SHA and subject only: the default adds the author, and its e-mail when
+  # the commit e-mail is not tied to a GitHub account.
+  format: "{{ .SHA }}: {{ .Message }}"
+  abbrev: 7
   groups:
     - title: Features
       regexp: '^.*?feat(\(.+\))?!?:.+$'

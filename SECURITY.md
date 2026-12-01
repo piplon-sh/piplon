@@ -17,7 +17,7 @@ You will get an acknowledgement within 72 hours and a fix or a mitigation plan w
 
 ## Verifying a release
 
-Releases are built by GitHub Actions from a signed tag. The release lists a `checksums.txt` of its archives, signed with cosign (keyless, Sigstore): `checksums.txt.sig` and `checksums.txt.pem` sit next to it. Each archive has its SBOM (`.sbom.json`).
+Releases are built by GitHub Actions from a signed tag. The release lists a `checksums.txt` of its archives and SBOMs, signed with cosign (keyless, Sigstore): `checksums.txt.sig` and `checksums.txt.pem` sit next to it. Each archive has its SBOM (`.sbom.json`).
 
 Download the archive for your platform and the three checksum files into one directory, then check that the checksums were signed by this repository's release workflow, and that the archive matches them:
 
