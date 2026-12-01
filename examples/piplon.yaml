@@ -1,0 +1,28 @@
+# piplon.yaml
+scenario: standard-v2
+interval: 5m           # default for every target; 10s to 1h, your call
+budget:
+  daily_usd: 5.00      # circuit breaker: probing stops when reached
+targets:
+  - name: anthropic-direct
+    format: anthropic
+    url: https://api.anthropic.com
+    model: claude-haiku-5-5
+    key: ${ANTHROPIC_API_KEY}
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}  # USD per Mtok
+  - name: anthropic-via-gateway
+    format: openai
+    url: https://litellm.internal/v1
+    model: claude-haiku-5-5
+    key: ${LITELLM_KEY}
+    compare_with: anthropic-direct   # same request, same cycle: what the gateway changes
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
+  - name: bedrock-eu-west-1
+    format: bedrock
+    region: eu-west-1
+    model: eu.anthropic.claude-sonnet-4-6   # an inference profile ID
+    profile: piplon-probe  # optional: a profile of ~/.aws/config, else the default AWS chain
+    interval: 15m        # per-target override: probe this one less often
+    # no price block until Bedrock's price is checked: piplon counts it at its Sonnet-class default
+notify:
+  slack: ${SLACK_WEBHOOK}

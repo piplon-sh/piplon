@@ -49,7 +49,7 @@ anthropic-direct       ok      1240 ms   0.0 %   hit    3 s ago
 anthropic-via-gateway  errors  1610 ms   25.0 %  -      41 s ago  turn 2: http 529: overloaded_error: Overloaded
 ```
 
-The first probe sets STATE, so a bad key shows as `down` at once; after that STATE changes only when three probes in a row agree, to open as well as to close, and until then NOTE shows the state on its way, such as `errors 1/3`. After a hard failure (`gone`, `down`, `errors`, `refused`) the next probes follow 30 s apart instead of waiting for the interval, until three in a row confirm it or one comes back ok, so at a 5-minute interval an outage is confirmed in about a minute. `slow` and `cache_miss` are judged against what the target usually does at that hour and weekday, so they appear after 24 h of history. On a terminal the table redraws every second; on a narrow one NOTE, then LAST, are hidden. Anywhere else (systemd, Docker, a pipe) `piplon run` writes one JSON log line per probe instead. A Sonnet 4.5 probe costs about 0.0085 USD when it writes the prompt cache and 0.0021 USD when it reads it.
+The first probe sets STATE, so a bad key shows as `down` at once; after that STATE changes only when three probes in a row agree, to open as well as to close, and until then NOTE shows the state on its way, such as `errors 1/3`. After a hard failure (`gone`, `down`, `errors`, `refused`) the next probes follow 30 s apart instead of waiting for the interval, until three in a row confirm it or one comes back ok, so at a 5-minute interval an outage is confirmed in about a minute. `slow` and `cache_miss` are judged against what the target usually does at that hour and weekday, so they appear after 24 h of history. On a terminal the table redraws every second; on a narrow one NOTE, then LAST, are hidden. Anywhere else (systemd, Docker, a pipe) `piplon run` writes one JSON log line per probe instead. A Claude Haiku 5.5 probe costs about 0.0003 USD when it writes the prompt cache and 0.00007 USD when it reads it.
 
 ## Install
 
@@ -65,6 +65,8 @@ Container images and a Helm chart follow the first release.
 
 ## Quick start
 
+The example below is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets.
+
 ```yaml
 # piplon.yaml
 scenario: standard-v2
@@ -75,23 +77,23 @@ targets:
   - name: anthropic-direct
     format: anthropic
     url: https://api.anthropic.com
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${ANTHROPIC_API_KEY}
-    price: {input: 3.00, output: 15.00, cache_read: 0.30, cache_write: 3.75}  # USD per Mtok
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}  # USD per Mtok
   - name: anthropic-via-gateway
     format: openai
     url: https://litellm.internal/v1
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${LITELLM_KEY}
-    compare_with: anthropic-direct
-    price: {input: 3.00, output: 15.00, cache_read: 0.30, cache_write: 3.75}
+    compare_with: anthropic-direct   # same request, same cycle: what the gateway changes
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
   - name: bedrock-eu-west-1
     format: bedrock
     region: eu-west-1
-    model: eu.anthropic.claude-sonnet-4-5-20250929-v1:0   # an inference profile ID
+    model: eu.anthropic.claude-sonnet-4-6   # an inference profile ID
     profile: piplon-probe  # optional: a profile of ~/.aws/config, else the default AWS chain
     interval: 15m        # per-target override: probe this one less often
-    price: {input: 3.00, output: 15.00, cache_read: 0.30, cache_write: 3.75}
+    # no price block until Bedrock's price is checked: piplon counts it at its Sonnet-class default
 notify:
   slack: ${SLACK_WEBHOOK}
 ```
@@ -105,18 +107,17 @@ piplon agent --join        # put your city on the public map (opt-in, aggregates
 
 ## What it costs
 
-Probes are real requests, so they cost tokens. With `standard-v2` (about 2 000 input tokens per turn, 3 turns), one target costs roughly **0.60 to 26 USD per day**, depending on the model and the interval:
+Probes are real requests, so they cost tokens. With `standard-v2` (about 2 000 input tokens per turn, 3 turns), a Claude Haiku 5.5 target costs about **0.03 to 0.88 USD per day**, depending on the interval and on whether the prompt cache is read:
 
 | Model | every 15 min | every 5 min (default) | every 60 s |
 |---|---|---|---|
-| Haiku 4.5 | 0.60 | 1.75 | 8.60 |
-| Sonnet 4.5 | 0.85 – 1.75 | 2.60 – 5.20 | 3.50 – 26 |
+| Haiku 5.5 | 0.03 – 0.06 | 0.09 – 0.18 | 0.11 – 0.88 |
 
-USD per target per day, at list prices. For Sonnet 4.5, the low end is with the prompt cache hit on turns 2 and 3 (and on turn 1 at 60 s, while the cache is still warm); the high end is without caching, for example through a gateway that drops cache markers. Haiku 4.5 only caches prompts of 4 096 tokens or more, so it never caches `standard-v2` and has a single figure.
+USD per target per day, from the token counts of a real recording (`internal/probe/testdata/anthropic/recorded`: a prompt prefix of 1 992 tokens, 4 to 42 other input tokens and 4 or 5 output tokens per turn), at Anthropic's list prices for Claude Haiku 5.5 on prompts under 100 000 tokens. The low end is with the prompt cache, written on turn 1 and read on turns 2 and 3, and also read on turn 1 at 60 s while it is still warm; at 5 min it may have expired, so the figure counts a write. The high end is without caching, for example through a gateway that drops cache markers. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages.
 
-To watch availability and latency, probe a Haiku-class model: it measures the same path for a fraction of the cost. To watch prompt caching, probe a model whose minimum cacheable prompt fits the scenario, such as Sonnet 4.5; a target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
+A Haiku-class model is enough to watch availability, latency and prompt caching: the recording shows Claude Haiku 5.5 reading the cache on turns 2 and 3. A target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
 
-`budget.daily_usd` is a circuit breaker, not a forecast. When the estimated daily spend reaches it, piplon stops probing and reports that as its own state rather than overspending. The default of 5.00 USD per day covers the example above (about 4.10 USD per day) with some margin; raise it to match your targets. Set `price` on each target, in USD per million tokens (for example `price: {input: 1.00, output: 5.00, cache_read: 0.10, cache_write: 1.25}`), so the estimate matches what you pay: without it, piplon assumes Sonnet-class prices.
+`budget.daily_usd` is a circuit breaker, not a forecast. When the estimated daily spend reaches it, piplon stops probing and reports that as its own state rather than overspending. The default of 5.00 USD per day covers the example above with a wide margin: piplon counts about 1.10 USD per day for it, most of it for the Bedrock target: a Sonnet-class model with no price block, counted at piplon's default price, which is Sonnet-class too. Set `price` on each target, in USD per million tokens (for Claude Haiku 5.5 on the Anthropic API, `price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}`), so the estimate matches what you pay: without it, piplon assumes Sonnet-class prices.
 
 ## Outputs
 

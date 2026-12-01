@@ -12,6 +12,7 @@
 *.db-wal
 *.db-shm
 piplon.yaml
+!examples/piplon.yaml
 !docs/**/piplon.yaml
 !demo/piplon.yaml
 .env
