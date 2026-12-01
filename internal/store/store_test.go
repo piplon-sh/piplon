@@ -112,6 +112,7 @@ func TestInsertAndQueryRoundTrip(t *testing.T) {
 	db, _ := openTemp(t)
 	ctx := context.Background()
 	ok := sample("anthropic-direct", t0, 2)
+	ok.Cycle = "anthropic-direct-1" // probed with a gateway; failed below with none
 	failed := Sample{
 		ProbeID: "p-fail", Time: t0.Add(time.Second), Target: "anthropic-direct",
 		Scenario: "standard-v1", Turn: 1, Total: 2 * time.Second, HTTPStatus: 529,

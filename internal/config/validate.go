@@ -143,10 +143,39 @@ func validateTargets(cfg *Config, dropped []Target) []error {
 		}
 		seen[t.Name] = i
 	}
+	all := make(map[string]Target, len(seen))
+	for _, t := range slices.Concat(cfg.Targets, dropped) {
+		if _, dup := all[t.Name]; !dup {
+			if t.Interval == 0 { // a dropped target is not expanded: inherit as Parse does
+				t.Interval = cfg.Interval
+			}
+			all[t.Name] = t
+		}
+	}
 	for i, t := range cfg.Targets {
 		scope := targetScope(i, t.Name)
-		for _, e := range checkTarget(t, cfg, seen) {
+		for _, e := range checkTarget(t, cfg, all) {
 			errs = append(errs, fieldErr(scope, e.field, e.err))
+		}
+	}
+	return append(errs, checkCycles(cfg)...)
+}
+
+// checkCycles checks that concurrency lets every target probed in the same
+// cycle as a direct target run at once, so the comparison is not skewed by
+// one waiting for a slot.
+func checkCycles(cfg *Config) []error {
+	size := map[string]int{}
+	for _, t := range cfg.Targets {
+		if t.CompareWith != "" {
+			size[t.CompareWith]++
+		}
+	}
+	var errs []error
+	for _, t := range cfg.Targets {
+		if n := size[t.Name] + 1; n > 1 && cfg.Concurrency >= 1 && cfg.Concurrency < n {
+			errs = append(errs, fieldErr("", "concurrency",
+				invalid("%d is below the %d targets probed in the same cycle as %q", cfg.Concurrency, n, t.Name)))
 		}
 	}
 	return errs
@@ -157,7 +186,9 @@ type problem struct {
 	err   error
 }
 
-func checkTarget(t Target, cfg *Config, names map[string]int) []problem {
+// checkTarget checks one kept target. all holds every target of the file by
+// name, dropped ones included, for compare_with.
+func checkTarget(t Target, cfg *Config, all map[string]Target) []problem {
 	var ps []problem
 	add := func(field string, err error) { ps = append(ps, problem{field, err}) }
 
@@ -186,12 +217,18 @@ func checkTarget(t Target, cfg *Config, names map[string]int) []problem {
 			add(f.field, invalid("must be at least 0"))
 		}
 	}
-	switch _, ok := names[t.CompareWith]; {
+	switch peer, ok := all[t.CompareWith]; {
 	case t.CompareWith == "":
 	case t.CompareWith == t.Name:
 		add("compare_with", invalid("cannot compare a target with itself"))
 	case !ok:
 		add("compare_with", invalid("no target named %q", t.CompareWith))
+	case peer.CompareWith != "":
+		add("compare_with", invalid("%q is itself compared with %q: compare with a target that has no compare_with",
+			peer.Name, peer.CompareWith))
+	case peer.Interval != t.Interval:
+		add("compare_with", invalid("interval %v differs from %v on %q: both are probed in the same cycle",
+			t.Interval, peer.Interval, peer.Name))
 	}
 
 	if t.MaxOutputTokens < 0 || t.MaxOutputTokens > maxOutput {

@@ -7,7 +7,9 @@
 // is refused with ErrSchemaTooNew rather than modified.
 //
 // One Sample is one turn of one probe: a 3-turn scenario yields up to three
-// rows sharing a ProbeID. Durations are stored in microseconds and times in
+// rows sharing a ProbeID. A target and the targets compared with it
+// (compare_with) are probed in the same cycle, and their samples share a
+// Cycle; it is empty for a target probed on its own. Durations are stored in microseconds and times in
 // UTC milliseconds. A TTFT of 0 means no content delta arrived and is stored
 // as NULL so failures never skew latency percentiles. Throughput is not
 // stored: Sample.TokensPerSecond derives it, and declines below 10 output

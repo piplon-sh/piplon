@@ -43,7 +43,7 @@ func TestEstimateIsPricedAsUncached(t *testing.T) {
 func TestOutcomeSamples(t *testing.T) {
 	start := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 	o := Outcome{
-		Target: "t", ProbeID: "t-1", Scenario: "standard-v1",
+		Target: "t", ProbeID: "t-1", Cycle: "d-1", Scenario: "standard-v1",
 		Turns: []Turn{
 			{Start: start, TTFT: time.Second, Total: 2 * time.Second, HTTPStatus: 200, ExpectOK: true, OutputTokens: 3},
 			{Start: start.Add(2 * time.Second), HTTPStatus: 529, ProviderError: "overloaded_error", Error: "overloaded"},
@@ -54,7 +54,7 @@ func TestOutcomeSamples(t *testing.T) {
 		t.Fatalf("got %d samples, want 2", len(got))
 	}
 	want := store.Sample{
-		ProbeID: "t-1", Time: start.Add(2 * time.Second), Target: "t", Scenario: "standard-v1", Turn: 2,
+		ProbeID: "t-1", Cycle: "d-1", Time: start.Add(2 * time.Second), Target: "t", Scenario: "standard-v1", Turn: 2,
 		HTTPStatus: 529, ProviderError: "overloaded_error", Error: "overloaded",
 	}
 	if got[1] != want {
