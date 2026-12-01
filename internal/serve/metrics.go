@@ -45,7 +45,8 @@ type metrics struct {
 	incidents []store.Incident
 	outbox    []store.ChannelOutbox
 	states    []store.TargetState
-	now       time.Time // of the latest refresh
+	pairs     []pairSnap // gateways and their direct targets, over the last hour
+	now       time.Time  // of the latest refresh
 
 	probes, responses, cuts, refusals, cache, tokens *prometheus.CounterVec
 	ttft, duration                                   *prometheus.HistogramVec
@@ -140,8 +141,45 @@ func (m *metrics) refreshGauges(ctx context.Context) error {
 	if m.outbox, err = m.db.Outbox(ctx); err != nil {
 		return err
 	}
-	m.states, err = m.db.TargetStates(ctx)
-	return err
+	if m.states, err = m.db.TargetStates(ctx); err != nil {
+		return err
+	}
+	return m.refreshPairs(ctx)
+}
+
+// pairSnap is a gateway compared with a direct target (compare_with), and
+// what their cycles of the last hour show.
+type pairSnap struct {
+	Gateway, Direct string
+	Recent          analyze.PairRecent
+}
+
+// refreshPairs sums up the last hour of each configured gateway whose direct
+// target is configured too, in config order. Without one, it reads nothing.
+func (m *metrics) refreshPairs(ctx context.Context) error {
+	m.pairs = nil
+	var pairs []pairSnap
+	for _, t := range m.opts.Targets {
+		if _, ok := m.last[t.CompareWith]; ok {
+			pairs = append(pairs, pairSnap{Gateway: t.Name, Direct: t.CompareWith})
+		}
+	}
+	if len(pairs) == 0 {
+		return nil
+	}
+	samples, err := m.db.Samples(ctx, store.Query{Since: m.now.Add(-recentWindow)})
+	if err != nil {
+		return err
+	}
+	byTarget := map[string][]store.Sample{}
+	for _, s := range samples {
+		byTarget[s.Target] = append(byTarget[s.Target], s)
+	}
+	for i, p := range pairs {
+		pairs[i].Recent = analyze.SummarizePair(byTarget[p.Direct], byTarget[p.Gateway], m.opts.CacheFrom)
+	}
+	m.pairs = pairs
+	return nil
 }
 
 // byProbe splits samples in ID order into probes. A probe's turns are
@@ -249,11 +287,14 @@ var (
 		"The daily probing budget, budget.daily_usd.", nil, nil)
 	budgetSpent = prometheus.NewDesc("piplon_budget_spent_usd",
 		"What stored probes cost since 00:00 UTC.", nil, nil)
+	compareOverhead = prometheus.NewDesc("piplon_compare_ttft_overhead_seconds",
+		"Median over the last hour of a target's probe TTFT minus that of the target it is compared with in the same cycle (compare_with); absent until a cycle both answered in full.",
+		[]string{"target", "compare_with"}, nil)
 )
 
 func (gauges) Describe(ch chan<- *prometheus.Desc) {
 	for _, d := range []*prometheus.Desc{lastProbeAt, lastProbeOK, incidentOpen, notifications, oldestPending,
-		targetState, targetSince, budgetDaily, budgetSpent} {
+		targetState, targetSince, budgetDaily, budgetSpent, compareOverhead} {
 		ch <- d
 	}
 }
@@ -302,4 +343,9 @@ func (g gauges) Collect(ch chan<- prometheus.Metric) {
 	}
 	gauge(budgetDaily, m.opts.DailyUSD)
 	gauge(budgetSpent, m.spent)
+	for _, p := range m.pairs {
+		if p.Recent.Compared > 0 {
+			gauge(compareOverhead, p.Recent.Overhead.Seconds(), p.Gateway, p.Direct)
+		}
+	}
 }

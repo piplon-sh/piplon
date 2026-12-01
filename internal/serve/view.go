@@ -18,6 +18,7 @@ type snapshot struct {
 	Targets            []targetSnap // in config order
 	Since              time.Time    // the incidents are those open at Since or after
 	Incidents          []store.Incident
+	Pairs              []pairSnap // in config order; none without compare_with
 }
 
 // targetSnap is one configured target. It holds only what may be shown:
@@ -37,7 +38,41 @@ type view struct {
 	Spent, Daily string // USD today, and budget.daily_usd
 	Problems     []problem
 	Targets      []targetRow
+	Pairs        []pairRow // the Direct vs gateway card, drawn only when not empty
 	Incidents    []incidentRow
+}
+
+// pairRow is one gateway in the Direct vs gateway card: its last hour of
+// cycles shared with its direct target.
+type pairRow struct {
+	Gateway, Direct, Overhead, GatewayOnly, DirectOnly, Cache string
+}
+
+// pairRowOf shows a pair: the gateway's TTFT p50 overhead, the cycles only
+// one side failed out of those shared, and the share of cycles each side
+// read the cache in, direct first.
+func pairRowOf(p pairSnap) pairRow {
+	r := p.Recent
+	row := pairRow{Gateway: p.Gateway, Direct: p.Direct, Overhead: "-", GatewayOnly: "-", DirectOnly: "-", Cache: "-"}
+	if r.Compared > 0 {
+		row.Overhead = fmt.Sprintf("%+d ms", r.Overhead.Milliseconds())
+	}
+	if r.Cycles > 0 {
+		row.GatewayOnly = fmt.Sprintf("%d of %d", r.GatewayOnly, r.Cycles)
+		row.DirectOnly = fmt.Sprintf("%d of %d", r.DirectOnly, r.Cycles)
+	}
+	if r.DirectKnown > 0 || r.GatewayKnown > 0 {
+		row.Cache = share(r.DirectHits, r.DirectKnown) + " / " + share(r.GatewayHits, r.GatewayKnown)
+	}
+	return row
+}
+
+// share is hits out of known as a whole percentage, - when none is known.
+func share(hits, known int) string {
+	if known == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%.0f %%", 100*float64(hits)/float64(known))
 }
 
 // problem is one line of the banner: a target not ok.
@@ -164,6 +199,9 @@ func viewOf(snap snapshot) view {
 	slices.SortStableFunc(v.Problems, func(a, b problem) int {
 		return slices.Index(analyze.States, analyze.State(b.State)) - slices.Index(analyze.States, analyze.State(a.State))
 	})
+	for _, p := range snap.Pairs {
+		v.Pairs = append(v.Pairs, pairRowOf(p))
+	}
 	for _, inc := range snap.Incidents {
 		v.Incidents = append(v.Incidents, incidentRowOf(inc, now))
 	}

@@ -25,7 +25,8 @@
         "error_ratio": 0,
         "ttft_p50_seconds": 0.4,
         "cache": "hit"
-      }
+      },
+      "compare": null
     },
     {
       "name": "b",
@@ -46,7 +47,8 @@
         "error_ratio": 1,
         "ttft_p50_seconds": null,
         "cache": null
-      }
+      },
+      "compare": null
     },
     {
       "name": "c",
@@ -63,7 +65,8 @@
         "error_ratio": null,
         "ttft_p50_seconds": null,
         "cache": null
-      }
+      },
+      "compare": null
     }
   ]
 }

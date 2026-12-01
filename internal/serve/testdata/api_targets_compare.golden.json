@@ -1,0 +1,62 @@
+{
+  "api_version": "v1",
+  "generated_at": "2026-11-03T09:30:00Z",
+  "budget": {
+    "daily_usd": 5,
+    "spent_today_usd": 0.126495
+  },
+  "targets": [
+    {
+      "name": "d",
+      "format": "anthropic",
+      "model": "claude-haiku-5-5",
+      "scenario": "standard-v2",
+      "state": "ok",
+      "since": "2026-11-03T09:00:00Z",
+      "cause": null,
+      "incident_id": null,
+      "last_probe": {
+        "at": "2026-11-03T09:20:00Z",
+        "state": "ok",
+        "detail": null
+      },
+      "last_hour": {
+        "probes": 4,
+        "error_ratio": 0,
+        "ttft_p50_seconds": 0.4,
+        "cache": "hit"
+      },
+      "compare": null
+    },
+    {
+      "name": "g",
+      "format": "openai",
+      "model": "claude-haiku-5-5",
+      "scenario": "standard-v2",
+      "state": "cache_miss",
+      "since": "2026-11-03T09:15:00Z",
+      "cause": "the gateway drops the prompt-cache markers or rewrites the prompt: d read the cache in the same cycle",
+      "incident_id": null,
+      "last_probe": {
+        "at": "2026-11-03T09:20:00Z",
+        "state": "errors",
+        "detail": "turn 2: http 529: overloaded_error: Overloaded"
+      },
+      "last_hour": {
+        "probes": 4,
+        "error_ratio": 0.25,
+        "ttft_p50_seconds": 0.65,
+        "cache": null
+      },
+      "compare": {
+        "with": "d",
+        "cycles": 4,
+        "ttft_overhead_p50_seconds": 0.25,
+        "gateway_only_errors": 1,
+        "direct_only_errors": 0,
+        "direct_cache_ratio": 1,
+        "gateway_cache_ratio": 0
+      }
+    }
+  ]
+}

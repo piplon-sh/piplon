@@ -87,6 +87,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .targets th:nth-child(2) { width: 140px; }
 .targets th:nth-child(3), .targets th:nth-child(4), .targets th:nth-child(6) { width: 110px; }
 .targets th:nth-child(5) { width: 80px; }
+.compare th:nth-child(3), .compare th:nth-child(4), .compare th:nth-child(5), .compare th:nth-child(6) { width: 150px; }
 .incidents th:nth-child(1) { width: 250px; }
 .incidents th:nth-child(2) { width: 200px; }
 .incidents th:nth-child(4) { width: 170px; }
@@ -102,6 +103,7 @@ th:last-child, td:last-child { padding-right: 0; }
   .banner h1 { font-size: 18px; }
   /* Tables keep their columns and scroll inside their card. */
   .targets { min-width: 600px; }
+  .compare { min-width: 860px; }
   .incidents { min-width: 920px; }
   .incidents th:nth-child(2) { width: 130px; }
 }

@@ -35,6 +35,21 @@
   </table>
   </div>
 </section>
+{{if .Pairs -}}
+<section class="card" aria-labelledby="compare">
+  <h2 id="compare" class="label">Direct vs gateway · 1 hour</h2>
+  <div class="scroll">
+  <table class="compare">
+    <thead><tr><th>Gateway</th><th>Direct</th><th class="num">TTFT p50 overhead</th><th class="num">Gateway only errors</th><th class="num">Direct only errors</th><th class="num">Cache direct / gateway</th></tr></thead>
+    <tbody>
+    {{- range .Pairs}}
+      <tr><td class="mono">{{.Gateway}}</td><td class="mono">{{.Direct}}</td><td class="num mono">{{.Overhead}}</td><td class="num mono">{{.GatewayOnly}}</td><td class="num mono">{{.DirectOnly}}</td><td class="num mono">{{.Cache}}</td></tr>
+    {{- end}}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{end -}}
 <section class="card" aria-labelledby="incidents">
   <h2 id="incidents" class="label">Incidents · 7 days</h2>
   {{if .Incidents -}}

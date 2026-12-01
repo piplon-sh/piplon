@@ -39,6 +39,34 @@ type targetAPI struct {
 	IncidentID *int64         `json:"incident_id"`
 	LastProbe  *lastProbeJSON `json:"last_probe"`
 	LastHour   lastHourJSON   `json:"last_hour"`
+	Compare    *compareJSON   `json:"compare"` // null for a target compared with nothing
+}
+
+// compareJSON is what a gateway's last hour of cycles shared with its direct
+// target shows. Ratios are null when nothing was measured.
+type compareJSON struct {
+	With                   string   `json:"with"`
+	Cycles                 int      `json:"cycles"`
+	TTFTOverheadP50Seconds *float64 `json:"ttft_overhead_p50_seconds"`
+	GatewayOnlyErrors      int      `json:"gateway_only_errors"`
+	DirectOnlyErrors       int      `json:"direct_only_errors"`
+	DirectCacheRatio       *float64 `json:"direct_cache_ratio"`
+	GatewayCacheRatio      *float64 `json:"gateway_cache_ratio"`
+}
+
+func compareOf(p pairSnap) *compareJSON {
+	r := p.Recent
+	c := &compareJSON{With: p.Direct, Cycles: r.Cycles, GatewayOnlyErrors: r.GatewayOnly, DirectOnlyErrors: r.DirectOnly}
+	if r.Compared > 0 {
+		c.TTFTOverheadP50Seconds = ptr(float64(r.Overhead.Milliseconds()) / 1e3)
+	}
+	if r.DirectKnown > 0 {
+		c.DirectCacheRatio = ptr(float64(r.DirectHits) / float64(r.DirectKnown))
+	}
+	if r.GatewayKnown > 0 {
+		c.GatewayCacheRatio = ptr(float64(r.GatewayHits) / float64(r.GatewayKnown))
+	}
+	return c
 }
 
 type lastProbeJSON struct {
@@ -155,8 +183,15 @@ func targetsOf(snap snapshot) targetsResponse {
 	out := targetsResponse{APIVersion: apiVersion, GeneratedAt: rfc3339(snap.Now),
 		Budget:  budgetJSON{DailyUSD: snap.DailyUSD, SpentTodayUSD: math.Round(snap.SpentUSD*1e6) / 1e6},
 		Targets: []targetAPI{}}
+	pairOf := make(map[string]pairSnap, len(snap.Pairs))
+	for _, p := range snap.Pairs {
+		pairOf[p.Gateway] = p
+	}
 	for _, t := range snap.Targets {
 		a := targetAPI{Name: t.Name, Format: t.Format, Model: t.Model, LastHour: lastHourJSON{Probes: t.Recent.Probes}}
+		if p, ok := pairOf[t.Name]; ok {
+			a.Compare = compareOf(p)
+		}
 		if t.Recent.Probes > 0 {
 			a.LastHour.ErrorRatio = ptr(t.Recent.ErrPct / 100)
 		}
