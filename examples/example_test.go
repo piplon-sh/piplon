@@ -29,6 +29,10 @@ func TestExampleIsAValidConfig(t *testing.T) {
 	if len(cfg.Targets) == 0 {
 		t.Fatal("the example has no target")
 	}
+	// A stranger's first run starts clean: its gateway sends cache markers.
+	if w := cfg.Warnings(); len(w) != 0 {
+		t.Errorf("the example warns at start: %q", w)
+	}
 }
 
 func TestReadmeShowsTheExample(t *testing.T) {

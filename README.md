@@ -42,14 +42,15 @@ It learns a baseline per hour and weekday, opens and closes incidents, and tells
 ```
 $ piplon run
 
-piplon 0.1.0 · standard-v2 · 2 targets · every 1m · 0.0527 of 5.00 USD today
+piplon 0.1.0 · standard-v2 · 3 targets · every 5m · 0.0527 of 5.00 USD today
 
-TARGET                 STATE   TTFT p50  ERR 1h  CACHE  LAST      NOTE
-anthropic-direct       ok      1240 ms   0.0 %   hit    3 s ago
-anthropic-via-gateway  errors  1610 ms   25.0 %  -      41 s ago  turn 2: http 529: overloaded_error: Overloaded
+TARGET                   STATE       TTFT p50  ERR 1h  CACHE  LAST      NOTE
+anthropic-direct         ok          412 ms    0.0 %   hit    3 s ago
+↳ anthropic-via-gateway  cache_miss  751 ms    0.0 %   miss   3 s ago   +339 ms · direct hit
+bedrock-eu-west-1        errors      690 ms    25.0 %  -      41 s ago  turn 2: ThrottlingException: Too many requests
 ```
 
-The first probe sets STATE, so a bad key shows as `down` at once; after that STATE changes only when three probes in a row agree, to open as well as to close, and until then NOTE shows the state on its way, such as `errors 1/3`. After a hard failure (`gone`, `down`, `errors`, `refused`) the next probes follow 30 s apart instead of waiting for the interval, until three in a row confirm it or one comes back ok, so at a 5-minute interval an outage is confirmed in about a minute. `slow` and `cache_miss` are judged against what the target usually does at that hour and weekday, so they appear after 24 h of history. On a terminal the table redraws every second; on a narrow one NOTE, then LAST, are hidden. Anywhere else (systemd, Docker, a pipe) `piplon run` writes one JSON log line per probe instead. A Claude Haiku 5.5 probe costs about 0.0003 USD when it writes the prompt cache and 0.00007 USD when it reads it.
+The first probe sets STATE, so a bad key shows as `down` at once; after that STATE changes only when three probes in a row agree, to open as well as to close, and until then NOTE shows the state on its way, such as `errors 1/3`. After a hard failure (`gone`, `down`, `errors`, `refused`) the next probes follow 30 s apart instead of waiting for the interval, until three in a row confirm it or one comes back ok, so at a 5-minute interval an outage is confirmed in about a minute. `slow` and `cache_miss` are judged against what the target usually does at that hour and weekday, so they appear after 24 h of history. On a terminal the table redraws every second; on a narrow one NOTE, then LAST, are hidden, LAST first when a target is compared (see [Direct vs gateway](#direct-vs-gateway)). Anywhere else (systemd, Docker, a pipe) `piplon run` writes one JSON log line per probe instead. A Claude Haiku 5.5 probe costs about 0.0003 USD when it writes the prompt cache and 0.00007 USD when it reads it.
 
 ## Install
 
@@ -86,6 +87,7 @@ targets:
     model: claude-haiku-5-5
     key: ${LITELLM_KEY}
     compare_with: anthropic-direct   # same request, same cycle: what the gateway changes
+    cache_markers: true              # mark the prompt for caching, as anthropic-direct does
     price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
   - name: bedrock-eu-west-1
     format: bedrock
@@ -105,6 +107,31 @@ piplon check --max-ttft 2s # one shot, exit 1 on failure. For CI and pre-deploy 
 piplon agent --join        # put your city on the public map (opt-in, aggregates only)
 ```
 
+## Direct vs gateway
+
+Most production traffic reaches a model through a gateway. To see what the gateway changes, give its target `compare_with: <direct target>`, as `anthropic-via-gateway` does in the example. piplon then sends the same request down both paths in the same cycle: one tick, one jitter delay, one budget reservation, both requests sent at once, so a difference is the gateway's, not the clock's. The compared target needs the same interval as its direct target and no `compare_with` of its own, and `concurrency` must let both run at once; piplon refuses the config otherwise.
+
+The gateway keeps its own state, what its users get. Its probable cause says which hop is at fault:
+
+| In the same cycle | Probable cause of the gateway |
+|---|---|
+| the direct path reads the prompt cache, the gateway does not | the gateway drops the prompt-cache markers or rewrites the prompt; it is `cache_miss` at once, without waiting for 24 h of history |
+| neither reads a cache the gateway usually reads | the provider did not cache on the direct path either |
+| only the gateway fails | only the gateway path fails, followed by the gateway's own error |
+| both fail | the provider fails on the direct path too, naming the direct target's open incident |
+| only the gateway is slow | the gateway adds so many ms over the direct path, and how many it usually adds |
+| both are slow | the provider is slow on the direct path too |
+
+When both paths fail, both open an incident, the gateway's naming the direct one's; a single alert for the two is [#63](https://github.com/piplon-sh/piplon/issues/63).
+
+**Cache markers through a gateway.** The `anthropic` and `bedrock` targets mark the prompt for caching. An `openai`-format gateway in front of a provider that caches only what is marked, such as Anthropic models behind LiteLLM or OpenRouter, needs the same markers, or it misses the cache whatever the gateway does. Set `cache_markers: true` on that target: the system prompt and the first user turn then go as text parts marked `cache_control: {type: ephemeral}`, where the `anthropic` target puts its markers. A recording through OpenRouter shows them going through: turn 1 writes 1 992 tokens to the cache, turns 2 and 3 read them, as on the direct path. Leave it off for OpenAI itself, which caches without markers, and for any server that does not accept them; it is refused on any format but `openai`. At start, `piplon run` warns about an `openai` target compared with an `anthropic` or `bedrock` one without it:
+
+```
+target anthropic-via-gateway: compared with anthropic-direct, which marks the prompt for caching, but sends no cache markers: set cache_markers: true, or its cache misses will not be the gateway's
+```
+
+**Where it shows.** In the `piplon run` table the gateway sits under its direct target, marked `↳`, and NOTE says what their shared cycles of the last hour show: the TTFT it adds (`+339 ms`), the cycles only one side failed (`gateway only: 3 of 12`), and a cache the direct path read more often (`direct hit`). `piplon check` groups its text output the same way. The local dashboard adds a **Direct vs gateway** card with the TTFT p50 overhead, the errors on one side only and the cache share on each side over the last hour; `/api/v1/targets` adds a `compare` object to the gateway; Prometheus gets `piplon_compare_ttft_overhead_seconds{target, compare_with}`.
+
 ## What it costs
 
 Probes are real requests, so they cost tokens. With `standard-v2` (about 2 000 input tokens per turn, 3 turns), a Claude Haiku 5.5 target costs about **0.03 to 0.88 USD per day**, depending on the interval and on whether the prompt cache is read:
@@ -117,7 +144,7 @@ USD per target per day, from the token counts of a real recording (`internal/pro
 
 A Haiku-class model is enough to watch availability, latency and prompt caching: the recording shows Claude Haiku 5.5 reading the cache on turns 2 and 3. A target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
 
-`budget.daily_usd` is a circuit breaker, not a forecast. When the estimated daily spend reaches it, piplon stops probing and reports that as its own state rather than overspending. The default of 5.00 USD per day covers the example above with a wide margin: piplon counts about 1.10 USD per day for it, most of it for the Bedrock target: a Sonnet-class model with no price block, counted at piplon's default price, which is Sonnet-class too. Set `price` on each target, in USD per million tokens (for Claude Haiku 5.5 on the Anthropic API, `price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}`), so the estimate matches what you pay: without it, piplon assumes Sonnet-class prices.
+`budget.daily_usd` is a circuit breaker, not a forecast. When the estimated daily spend reaches it, piplon stops probing and reports that as its own state rather than overspending. The default of 5.00 USD per day covers the example above with a wide margin: piplon counts about 1.00 USD per day for it, most of it for the Bedrock target: a Sonnet-class model with no price block, counted at piplon's default price, which is Sonnet-class too. Set `price` on each target, in USD per million tokens (for Claude Haiku 5.5 on the Anthropic API, `price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}`), so the estimate matches what you pay: without it, piplon assumes Sonnet-class prices.
 
 ## Outputs
 

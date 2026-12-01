@@ -23,7 +23,7 @@ Goal: a stranger installs piplon, points it at two providers and a gateway, and 
 - [ ] `piplon run` prints a live table (lipgloss)
 
 ### Week 3: cache, analysis, alerts
-- [ ] `compare_with`: direct vs gateway diff on cache and TTFT
+- [x] `compare_with`: direct vs gateway diff on cache and TTFT
 - [ ] `internal/analyze`: baseline per target × hour × weekday (needs 24 h; hard failures alert immediately), states `ok | slow | errors | down | cache_miss | gone`, incident open/close with hysteresis (3 samples), probable-cause strings
 - [ ] `internal/notify`: Slack + generic webhook first, then Discord, email, PagerDuty. Dedupe per incident
 - [ ] Adapters: `bedrock` (SigV4, converse-stream), `google` (Gemini generateContent stream)
