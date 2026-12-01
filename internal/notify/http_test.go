@@ -123,6 +123,7 @@ func TestWebhookDocument(t *testing.T) {
 	if err := (Webhook{URL: config.Secret(srv.URL)}).Send(t.Context(), open); err != nil {
 		t.Fatal(err)
 	}
+	checkGolden(t, "webhook_opened.golden.json", *body)
 	var doc map[string]any
 	if err := json.Unmarshal(*body, &doc); err != nil {
 		t.Fatal(err)

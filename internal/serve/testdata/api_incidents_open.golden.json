@@ -6,7 +6,7 @@
     {
       "id": 4,
       "target": "b",
-      "scenario": "standard-v1",
+      "scenario": "standard-v2",
       "status": "open",
       "state": "down",
       "cause": "the key was rejected: check its value, its permissions and the account's billing",

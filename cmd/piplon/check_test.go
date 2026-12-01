@@ -22,7 +22,7 @@ import (
 
 var update = flag.Bool("update", false, "rewrite golden files in testdata/")
 
-// anthropicServer answers standard-v1 from the probe fixtures, turn after
+// anthropicServer answers standard-v2 from the probe fixtures, turn after
 // turn, as many probes as it is sent. mode changes the answer: reject (401),
 // nocache (turns 2 and 3 read no cache), slow (30 ms before answering), or
 // flaky (529 on the first request, then like ok).
@@ -260,7 +260,7 @@ func goldenReport() *checkReport {
 	slow := []probe.Turn{turn(2840*time.Millisecond, 0), turn(2700*time.Millisecond, 1990), turn(2900*time.Millisecond, 1990)}
 	down := []probe.Turn{{Start: at, Total: 183 * time.Millisecond, HTTPStatus: 401, ProviderError: "authentication_error",
 		Error: "http 401: authentication_error: invalid x-api-key"}}
-	r := &checkReport{opts: checkOptions{maxTTFT: 2 * time.Second, requireCache: true}, scenario: "standard-v1",
+	r := &checkReport{opts: checkOptions{maxTTFT: 2 * time.Second, requireCache: true}, scenario: "standard-v2",
 		started: at, finished: at.Add(4 * time.Second)}
 	for _, x := range []struct {
 		name  string

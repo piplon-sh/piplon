@@ -38,7 +38,7 @@ func openStore(t *testing.T) *store.DB {
 func turn(target string, at time.Time, n int) store.Sample {
 	s := store.Sample{
 		ProbeID: target + "-" + at.Format(time.RFC3339), Time: at.Add(time.Duration(n-1) * time.Second),
-		Target: target, Scenario: "standard-v1", Turn: n,
+		Target: target, Scenario: "standard-v2", Turn: n,
 		TTFT: 400 * time.Millisecond, Total: 900 * time.Millisecond,
 		InputTokens: 2000, OutputTokens: 3, HTTPStatus: 200, ExpectOK: true,
 	}
@@ -119,7 +119,7 @@ func TestMetricsGolden(t *testing.T) {
 	// Before start: counted in neither counters nor histograms, but in the
 	// day's spend and, for configured targets, in the last-probe gauges.
 	insert(t, db, healthy("a", t0.Add(-time.Hour)), healthy("removed", t0.Add(-time.Hour)))
-	inc := store.Incident{Target: "b", Scenario: "standard-v1", State: "down", Cause: "the key was rejected", Opened: t0.Add(-10 * time.Minute)}
+	inc := store.Incident{Target: "b", Scenario: "standard-v2", State: "down", Cause: "the key was rejected", Opened: t0.Add(-10 * time.Minute)}
 	if _, err := db.OpenIncident(t.Context(), inc, []string{"slack", "webhook"}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -135,9 +135,9 @@ func TestMetricsGolden(t *testing.T) {
 		}
 	}
 	for _, ts := range []store.TargetState{
-		{Target: "a", Scenario: "standard-v1", State: "ok", Since: t0.Add(-time.Hour), LastState: "errors", Last: t0.Add(4 * time.Minute)},
-		{Target: "b", Scenario: "standard-v1", State: "down", Since: t0.Add(-12 * time.Minute), Cause: "the key was rejected", LastState: "down", Last: t0.Add(3 * time.Minute)},
-		{Target: "removed", Scenario: "standard-v1", State: "down", Since: t0.Add(-time.Hour), LastState: "down", Last: t0.Add(-time.Hour)},
+		{Target: "a", Scenario: "standard-v2", State: "ok", Since: t0.Add(-time.Hour), LastState: "errors", Last: t0.Add(4 * time.Minute)},
+		{Target: "b", Scenario: "standard-v2", State: "down", Since: t0.Add(-12 * time.Minute), Cause: "the key was rejected", LastState: "down", Last: t0.Add(3 * time.Minute)},
+		{Target: "removed", Scenario: "standard-v2", State: "down", Since: t0.Add(-time.Hour), LastState: "down", Last: t0.Add(-time.Hour)},
 	} {
 		if err := db.SaveTargetState(t.Context(), ts); err != nil {
 			t.Fatal(err)
@@ -185,11 +185,11 @@ func TestCountersStartAtZeroAndFollowNewProbes(t *testing.T) {
 	}
 	insert(t, db, healthy("a", t0))
 	_, body := get(t, h, "/metrics")
-	if !strings.Contains(body, `piplon_probes_total{result="ok",scenario="standard-v1",target="a"} 1`) {
+	if !strings.Contains(body, `piplon_probes_total{result="ok",scenario="standard-v2",target="a"} 1`) {
 		t.Errorf("the new probe was not counted once:\n%s", piplonLines(t, body))
 	}
 	// A second scrape with nothing new counts nothing more.
-	if _, again := get(t, h, "/metrics"); !strings.Contains(again, `piplon_probes_total{result="ok",scenario="standard-v1",target="a"} 1`) {
+	if _, again := get(t, h, "/metrics"); !strings.Contains(again, `piplon_probes_total{result="ok",scenario="standard-v2",target="a"} 1`) {
 		t.Errorf("a scrape with no new probe changed the counter:\n%s", piplonLines(t, again))
 	}
 }
