@@ -23,7 +23,7 @@ func TestCost(t *testing.T) {
 }
 
 func TestEstimateIsPricedAsUncached(t *testing.T) {
-	s, err := scenario.Load("standard-v1")
+	s, err := scenario.Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}

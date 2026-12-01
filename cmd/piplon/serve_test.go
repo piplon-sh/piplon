@@ -55,8 +55,8 @@ func TestRunServesTheEndpointsWhenListenIsSet(t *testing.T) {
 	stop := startRun(t, path, &logs)
 	base := "http://" + addrIn(t, &logs)
 	want := []string{
-		`piplon_probes_total{result="ok",scenario="standard-v1",target="fake"} 1`,
-		`piplon_target_state{scenario="standard-v1",state="ok",target="fake"} 1`,
+		`piplon_probes_total{result="ok",scenario="standard-v2",target="fake"} 1`,
+		`piplon_target_state{scenario="standard-v2",state="ok",target="fake"} 1`,
 	}
 	waitFor(t, "the first probe and its state in /metrics", func() bool {
 		_, body := fetch(t, base+"/metrics")

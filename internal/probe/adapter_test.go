@@ -114,3 +114,29 @@ func checkGolden(t *testing.T, dir, file string, body []byte) {
 		t.Errorf("request differs from %s", path)
 	}
 }
+
+// TestNoSamplingParameters: no adapter sends temperature, top_p or top_k.
+// Current Claude models reject them (some at any value, some at any value
+// but the default), and so do OpenAI reasoning models; a probe must look
+// like an ordinary request.
+func TestNoSamplingParameters(t *testing.T) {
+	s := loadScenario(t)
+	fa, a := newFakeAPI(t, okReplies()...)
+	a.Probe(t.Context(), s)
+	fo, o := newFakeOpenAI(t, "", reply{status: 200, fixture: "turn1.sse"}, reply{status: 200, fixture: "turn2.sse"}, reply{status: 200, fixture: "turn3.sse"})
+	o.Probe(t.Context(), s)
+	fb, b, _ := newFakeBedrock(t, bedrockOK()...)
+	b.Probe(t.Context(), s)
+	for name, bodies := range map[string][][]byte{"anthropic": fa.bodies, "openai": fo.bodies, "bedrock": fb.bodies} {
+		if len(bodies) != 3 {
+			t.Fatalf("%s: got %d requests, want 3", name, len(bodies))
+		}
+		for i, body := range bodies {
+			for _, field := range []string{`"temperature"`, `"top_p"`, `"top_k"`, `"topP"`} {
+				if bytes.Contains(body, []byte(field)) {
+					t.Errorf("%s request %d sends %s", name, i+1, field)
+				}
+			}
+		}
+	}
+}

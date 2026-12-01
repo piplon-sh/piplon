@@ -76,7 +76,7 @@ func (r *recorder) count(skip SkipReason) int {
 
 func loadScenario(t *testing.T) *scenario.Scenario {
 	t.Helper()
-	s, err := scenario.Load("standard-v1")
+	s, err := scenario.Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestProbesAtStartThenEveryInterval(t *testing.T) {
 			if want := start.Add(time.Duration(i) * time.Minute); !o.Start.Equal(want) {
 				t.Errorf("probe %d started at %v, want %v", i, o.Start.Sub(start), want.Sub(start))
 			}
-			if o.Target != "a" || o.Scenario != "standard-v1" || o.ProbeID == "" || len(o.Turns) != 1 {
+			if o.Target != "a" || o.Scenario != "standard-v2" || o.ProbeID == "" || len(o.Turns) != 1 {
 				t.Errorf("probe %d: incomplete outcome %+v", i, o)
 			}
 		}
