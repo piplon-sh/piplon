@@ -137,8 +137,7 @@ func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) er
 	}
 	if view != nil {
 		header := func() string {
-			return fmt.Sprintf("piplon %s · %s · %d targets · every %s · %.4f of %.2f USD today",
-				version.Version, sc.ID(), len(jobs), short(cfg.Interval), budget.Spent(), cfg.Budget.DailyUSD)
+			return runHeader(sc.ID(), len(jobs), cfg.Interval, budget.Spent(), cfg.Budget.DailyUSD)
 		}
 		view.start(header, cfg.Targets, sc.Cache.ExpectHitFromTurn, db)
 		wg.Go(func() { view.run(ctx) })
@@ -315,6 +314,13 @@ func termWidth(f *os.File) int {
 }
 
 // newLogger writes JSON, or text when w is a terminal.
+// runHeader is the line above the live table: version, scenario, targets,
+// interval, and the day's spend against the budget.
+func runHeader(scenario string, targets int, every time.Duration, spent, daily float64) string {
+	return fmt.Sprintf("piplon %s · %s · %d targets · every %s · %.4f of %.2f USD today",
+		version.Version, scenario, targets, short(every), spent, daily)
+}
+
 func newLogger(w io.Writer) *slog.Logger {
 	if f, ok := w.(*os.File); ok {
 		if fi, err := f.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {

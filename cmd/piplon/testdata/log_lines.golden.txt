@@ -1,0 +1,3 @@
+{"time":"2026-11-03T09:00:00.000000000Z","level":"INFO","msg":"probe done","target":"anthropic-direct","scenario":"standard-v2","probe_id":"anthropic-direct-1793696400000000000","turns":3,"expect_ok":true,"ttft_ms":412,"cost_usd":0.0003}
+{"time":"2026-11-03T09:00:00.000000000Z","level":"WARN","msg":"probe failed","target":"openai-direct","scenario":"standard-v2","probe_id":"openai-direct-1793696400000000000","turns":1,"expect_ok":false,"ttft_ms":0,"cost_usd":0,"turn":1,"http_status":401,"err":"http 401: invalid_api_key: Incorrect API key provided"}
+{"time":"2026-11-03T09:00:00.000000000Z","level":"WARN","msg":"probe skipped","target":"bedrock-eu-west-1","scenario":"standard-v2","reason":"budget"}

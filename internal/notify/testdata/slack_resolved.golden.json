@@ -2,7 +2,7 @@
   "attachments": [
     {
       "color": "#2F9E5B",
-      "fallback": "piplon · anthropic-direct is back to ok\nIncident #12 · standard-v1 · resolved after 4 min · was down",
+      "fallback": "piplon · anthropic-direct is back to ok\nIncident #12 · standard-v2 · resolved after 4 min · was down",
       "blocks": [
         {
           "type": "section",
@@ -23,7 +23,7 @@
           "elements": [
             {
               "type": "mrkdwn",
-              "text": "#12 · standard-v1 · 2026-11-03 09:02 → 09:06 UTC"
+              "text": "#12 · standard-v2 · 2026-11-03 09:02 → 09:06 UTC"
             }
           ]
         }

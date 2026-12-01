@@ -121,7 +121,7 @@ func TestShort(t *testing.T) {
 func TestLiveTableRedrawsInPlace(t *testing.T) {
 	var out syncBuffer
 	l := &liveTable{w: &out, width: func() int { return 80 }}
-	l.start(func() string { return "piplon dev · standard-v1 · 1 targets" }, []config.Target{{Name: "fake"}}, 2, nil)
+	l.start(func() string { return "piplon dev · standard-v2 · 1 targets" }, []config.Target{{Name: "fake"}}, 2, nil)
 	now := time.Now()
 	l.draw(now)
 	if got := out.String(); !strings.Contains(got, "fake") || !strings.Contains(got, statePending) || strings.Contains(got, "\x1b[") {
@@ -188,13 +188,19 @@ func TestTablePlainGolden(t *testing.T) {
 
 // Gateways sit under their direct target, marked ↳, with what the last hour
 // of shared cycles says in NOTE; the other rows keep their order.
-func TestTableCompareGolden(t *testing.T) {
-	rows := append(plainRows(),
+// compareRows are plainRows with two gateways compared with
+// anthropic-direct.
+func compareRows() []row {
+	return append(plainRows(),
 		row{Target: "anthropic-via-gateway", CompareWith: "anthropic-direct", State: "cache_miss", Cache: "miss",
 			Last: tableNow.Add(-3 * time.Second), TTFT: 751 * time.Millisecond, Probes: 12, Pair: "+339 ms · direct hit"},
 		row{Target: "anthropic-openrouter", CompareWith: "anthropic-direct", State: "ok", Cache: "hit",
 			Last: tableNow.Add(-3 * time.Second), TTFT: 530 * time.Millisecond, Probes: 12, ErrPct: 25, Pair: "+118 ms · gateway only: 3 of 12"},
 	)
+}
+
+func TestTableCompareGolden(t *testing.T) {
+	rows := compareRows()
 	for _, width := range []int{100, 80} {
 		out := render(rows, width, tableNow)
 		checkTableGolden(t, fmt.Sprintf("table_compare_%d.golden.txt", width), out, width)

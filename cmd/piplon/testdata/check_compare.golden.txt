@@ -1,4 +1,4 @@
-piplon check · standard-v1 · 3 targets · max TTFT 2s · cache required
+piplon check · standard-v2 · 3 targets · max TTFT 2s · cache required
 
 TARGET               RESULT  STATE  TTFT p50  CACHE  COST        NOTE
 anthropic-direct     pass    ok     390 ms    hit    0.0071 USD

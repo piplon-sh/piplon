@@ -1,6 +1,6 @@
 {
   "schema": "piplon.check.v1",
-  "scenario": "standard-v1",
+  "scenario": "standard-v2",
   "started_at": "2026-11-03T09:10:00Z",
   "finished_at": "2026-11-03T09:10:04Z",
   "thresholds": {

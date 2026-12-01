@@ -152,7 +152,7 @@ piplon does not come with its own dashboard product. It feeds the tools you alre
 - **Notifications**: Slack, Discord, generic webhook
 - **Terminal and local dashboard**: `run` and `serve`, when you want to look without wiring anything
 
-If your stack is not in that list and it can read Prometheus, JSON or a webhook, it is covered.
+If your stack is not in that list and it can read Prometheus, JSON or a webhook, it is covered. Every output, field by field and as piplon writes it, is in [docs/OUTPUTS.md](docs/OUTPUTS.md).
 
 ## Planned
 

@@ -11,7 +11,7 @@ import (
 var opened = time.Date(2026, 11, 3, 9, 2, 0, 0, time.UTC)
 
 func incident() store.Incident {
-	return store.Incident{ID: 12, Target: "anthropic-direct", Scenario: "standard-v1", State: "down",
+	return store.Incident{ID: 12, Target: "anthropic-direct", Scenario: "standard-v2", State: "down",
 		Cause:  "the key was rejected: check its value, its permissions and the account's billing",
 		Detail: "turn 1: http 401: authentication_error: invalid x-api-key", Opened: opened, Updated: opened}
 }
@@ -48,18 +48,18 @@ func TestText(t *testing.T) {
 		{"opened", store.Notification{Event: store.EventOpened, Incident: incident()}, `piplon · anthropic-direct is down
 Probable cause: the key was rejected: check its value, its permissions and the account's billing
 Measured: turn 1: http 401: authentication_error: invalid x-api-key
-Incident #12 · standard-v1 · opened 2026-11-03 09:02 UTC`},
+Incident #12 · standard-v2 · opened 2026-11-03 09:02 UTC`},
 		{"updated", store.Notification{Event: store.EventUpdated, Incident: updated}, `piplon · anthropic-direct is now errors
 Probable cause: the provider is overloaded
 Measured: turn 2: http 529: overloaded_error: Overloaded
-Incident #12 · standard-v1 · open since 2026-11-03 09:02 UTC`},
+Incident #12 · standard-v2 · open since 2026-11-03 09:02 UTC`},
 		{"resolved", store.Notification{Event: store.EventClosed, Incident: resolved}, `piplon · anthropic-direct is back to ok
-Incident #12 · standard-v1 · resolved after 14 min · was errors`},
+Incident #12 · standard-v2 · resolved after 14 min · was errors`},
 		{"administrative close", store.Notification{Event: store.EventClosed, Incident: removed}, `piplon · incident #12 on anthropic-direct closed without resolution
 Reason: target removed from config · was down since 2026-11-03 09:02 UTC`},
 		{"no detail", store.Notification{Event: store.EventOpened, Incident: noDetail}, `piplon · anthropic-direct is down
 Probable cause: the key was rejected: check its value, its permissions and the account's billing
-Incident #12 · standard-v1 · opened 2026-11-03 09:02 UTC`},
+Incident #12 · standard-v2 · opened 2026-11-03 09:02 UTC`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := Text(tt.n); got != tt.want {

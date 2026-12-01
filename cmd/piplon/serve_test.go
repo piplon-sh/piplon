@@ -114,7 +114,7 @@ func TestServeServesTheStore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = db.Insert(t.Context(), store.Sample{ProbeID: "p", Time: time.Now(), Target: "fake", Scenario: "standard-v1",
+	err = db.Insert(t.Context(), store.Sample{ProbeID: "p", Time: time.Now(), Target: "fake", Scenario: "standard-v2",
 		Turn: 1, HTTPStatus: 200, ExpectOK: true})
 	_ = db.Close()
 	if err != nil {
@@ -126,7 +126,7 @@ func TestServeServesTheStore(t *testing.T) {
 	go func() { done <- serveStore(ctx, path, "127.0.0.1:0", slog.New(slog.NewJSONHandler(&logs, nil))) }()
 	base := "http://" + addrIn(t, &logs)
 	code, body := fetch(t, base+"/metrics")
-	if code != http.StatusOK || !strings.Contains(body, `piplon_last_probe_success{scenario="standard-v1",target="fake"} 1`) {
+	if code != http.StatusOK || !strings.Contains(body, `piplon_last_probe_success{scenario="standard-v2",target="fake"} 1`) {
 		t.Errorf("got %d, want the stored probe in:\n%s", code, body)
 	}
 	cancel()

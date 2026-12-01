@@ -39,7 +39,7 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// fakeAnthropic answers the three standard-v1 turns from the probe fixtures
+// fakeAnthropic answers the three standard-v2 turns from the probe fixtures
 // and counts the requests it receives.
 func fakeAnthropic(t *testing.T) (string, *atomic.Int32) {
 	t.Helper()
@@ -186,7 +186,7 @@ func TestRunSeedsTheBudgetFromToday(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 10 000 uncached input tokens at the default 3 USD/M already spend 0.03.
-	err = db.Insert(t.Context(), store.Sample{ProbeID: "p", Time: time.Now(), Target: "fake", Scenario: "standard-v1", Turn: 1, InputTokens: 10_000})
+	err = db.Insert(t.Context(), store.Sample{ProbeID: "p", Time: time.Now(), Target: "fake", Scenario: "standard-v2", Turn: 1, InputTokens: 10_000})
 	_ = db.Close()
 	if err != nil {
 		t.Fatal(err)
@@ -234,7 +234,7 @@ func TestRunClosesIncidentsOfRemovedTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.OpenIncident(t.Context(), store.Incident{Target: "removed", Scenario: "standard-v1", State: "down", Opened: time.Now().Add(-time.Hour)}, nil, nil)
+	_, err = db.OpenIncident(t.Context(), store.Incident{Target: "removed", Scenario: "standard-v2", State: "down", Opened: time.Now().Add(-time.Hour)}, nil, nil)
 	_ = db.Close()
 	if err != nil {
 		t.Fatal(err)

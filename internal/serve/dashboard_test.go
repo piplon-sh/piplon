@@ -27,7 +27,7 @@ func dashboardStore(t *testing.T) (*store.DB, time.Time) {
 
 	incident := func(target, state, cause, detail string, opened, closed time.Time, resolved bool) {
 		t.Helper()
-		inc := store.Incident{Target: target, Scenario: "standard-v1", State: state, Cause: cause,
+		inc := store.Incident{Target: target, Scenario: "standard-v2", State: state, Cause: cause,
 			Detail: detail, Opened: opened}
 		id, err := db.OpenIncident(t.Context(), inc, nil, nil)
 		if err != nil {
@@ -50,8 +50,8 @@ func dashboardStore(t *testing.T) (*store.DB, time.Time) {
 		"turn 1: http 401: invalid x-api-key", t0.Add(-12*time.Minute), time.Time{}, false)
 
 	for _, ts := range []store.TargetState{
-		{Target: "a", Scenario: "standard-v1", State: "ok", Since: t0.Add(-26*time.Hour + 14*time.Minute), LastState: "ok", Last: t0.Add(10 * time.Minute)},
-		{Target: "b", Scenario: "standard-v1", State: "down", Since: t0.Add(-14 * time.Minute),
+		{Target: "a", Scenario: "standard-v2", State: "ok", Since: t0.Add(-26*time.Hour + 14*time.Minute), LastState: "ok", Last: t0.Add(10 * time.Minute)},
+		{Target: "b", Scenario: "standard-v2", State: "down", Since: t0.Add(-14 * time.Minute),
 			Cause:     "the key was rejected: check its value, its permissions and the account's billing",
 			LastState: "down", LastDetail: "turn 1: http 401: invalid x-api-key", Last: t0.Add(9 * time.Minute), IncidentID: 4},
 	} {
@@ -113,7 +113,7 @@ func TestLiveIsTheFragmentThePageEmbeds(t *testing.T) {
 func TestBannerIsCalmWhenEveryTargetIsOK(t *testing.T) {
 	db := openStore(t)
 	now := t0
-	if err := db.SaveTargetState(t.Context(), store.TargetState{Target: "a", Scenario: "standard-v1", State: "ok", Since: t0, Last: t0}); err != nil {
+	if err := db.SaveTargetState(t.Context(), store.TargetState{Target: "a", Scenario: "standard-v2", State: "ok", Since: t0, Last: t0}); err != nil {
 		t.Fatal(err)
 	}
 	_, body := get(t, handler(t, db, &now), "/live")
@@ -135,8 +135,8 @@ func TestBannerListsProblemsMostSevereFirst(t *testing.T) {
 	db := openStore(t)
 	now := t0
 	for _, ts := range []store.TargetState{
-		{Target: "a", Scenario: "standard-v1", State: "slow", Since: t0, Last: t0},
-		{Target: "b", Scenario: "standard-v1", State: "gone", Since: t0, Last: t0},
+		{Target: "a", Scenario: "standard-v2", State: "slow", Since: t0, Last: t0},
+		{Target: "b", Scenario: "standard-v2", State: "gone", Since: t0, Last: t0},
 	} {
 		if err := db.SaveTargetState(t.Context(), ts); err != nil {
 			t.Fatal(err)
@@ -152,7 +152,7 @@ func TestBannerListsProblemsMostSevereFirst(t *testing.T) {
 func TestDashboardEscapesWhatProvidersSay(t *testing.T) {
 	db := openStore(t)
 	now := t0
-	err := db.SaveTargetState(t.Context(), store.TargetState{Target: "a", Scenario: "standard-v1", State: "errors",
+	err := db.SaveTargetState(t.Context(), store.TargetState{Target: "a", Scenario: "standard-v2", State: "errors",
 		Since: t0, Cause: `<script>alert(1)</script>`, Last: t0})
 	if err != nil {
 		t.Fatal(err)
