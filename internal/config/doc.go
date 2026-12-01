@@ -35,6 +35,12 @@
 // low, medium, high), sent as is: a reasoning model spends its reasoning in
 // its output tokens and would otherwise have none left to answer with.
 //
+// A target may set compare_with to another target's name, typically a
+// gateway compared with the direct path to the same model. Both are then
+// probed in the same cycle, so the compared target must have the same
+// interval and no compare_with of its own, and concurrency must let every
+// target of a cycle run at once. Dropped targets still count for these rules.
+//
 // An ollama target without a url probes OllamaURL (a local Ollama), and
 // without a price block it is free, so a local model never hits the budget.
 package config

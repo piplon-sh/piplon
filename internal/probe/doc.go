@@ -72,7 +72,18 @@
 // config accepts but piplon cannot probe yet wrap ErrUnsupported: google, and
 // bedrock until it signs with AWS credentials. ollama uses the OpenAI adapter.
 //
-// Scheduler runs one Job per target until its context is cancelled:
+// Scheduler runs one Job per target until its context is cancelled. A Job
+// whose CompareWith names another Job is probed in the same cycle as it: the
+// direct Job and every Job compared with it share one tick, one jitter delay
+// and one budget reservation, and are sent at the same time, each in its own
+// slot. Their Outcomes share Cycle (the direct Job's ProbeID); the direct
+// one is reported first, and each other one carries it as Peer. Everything
+// below applies to such a cycle as a whole: one skip skips all its Jobs, and
+// a probe to confirm probes them all again, so every probe of a compared
+// target has its peer, unless shutdown abandoned the peer before it was
+// sent. A Job compared with nothing is a cycle of one, with
+// no Cycle and no Peer. The Jobs of a cycle must share their Interval, and
+// a Job compared with another cannot itself be compared with.
 //
 //   - a probe at start, then one per Job.Interval;
 //   - when Confirm is set and says a probe sent needs confirming, one more
@@ -82,9 +93,9 @@
 //     Concurrency, then runs under Timeout;
 //   - a tick that arrives while the previous probe of the same target is
 //     still pending is skipped and reported as SkipOverlap;
-//   - before sending, the probe reserves its estimated cost in the Budget;
-//     if it does not fit, the probe is reported as SkipBudget instead of
-//     running. After the probe the reservation is replaced by the actual cost,
+//   - after the jitter, the cycle reserves its estimated cost in the Budget,
+//     before waiting for a slot; if it does not fit, its probes are reported
+//     as SkipBudget instead of running. After each probe the reservation is replaced by the actual cost,
 //     or kept when a completed turn reported no token usage at all.
 //
 // Every tick produces exactly one Outcome through Scheduler.Report, except a

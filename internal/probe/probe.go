@@ -49,11 +49,15 @@ const (
 type Outcome struct {
 	Target   string
 	ProbeID  string
+	Cycle    string // shared by the probes of one cycle of compared targets, empty for a target on its own
 	Scenario string
 	Start    time.Time // when the tick fired
 	Skipped  SkipReason
 	Turns    []Turn
 	CostUSD  float64
+	// Peer is the outcome of the target this one is compared with, sent in
+	// the same cycle; nil for a target compared with nothing.
+	Peer *Outcome
 }
 
 // Samples converts the outcome to store rows, one per turn. A skipped tick
@@ -66,6 +70,7 @@ func (o Outcome) Samples() []store.Sample {
 	for i, t := range o.Turns {
 		out[i] = store.Sample{
 			ProbeID:          o.ProbeID,
+			Cycle:            o.Cycle,
 			Time:             t.Start,
 			Target:           o.Target,
 			Scenario:         o.Scenario,

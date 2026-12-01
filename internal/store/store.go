@@ -15,6 +15,7 @@ import (
 type Sample struct {
 	ID               int64 // set by the store on read
 	ProbeID          string
+	Cycle            string    // shared with the probes of the same cycle, empty for a target probed on its own
 	Time             time.Time // when the turn started, stored at ms precision in UTC
 	Target           string
 	Scenario         string // scenario ID, for example "standard-v1"
@@ -106,8 +107,8 @@ func (db *DB) Ping(ctx context.Context) error {
 const insertSQL = `INSERT INTO samples (
 	probe_id, ts_ms, target, scenario, turn, ttft_us, total_us,
 	input_tokens, output_tokens, http_status, provider_error, error,
-	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok, cycle
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 // Insert writes all samples in one transaction: all or none.
 func (db *DB) Insert(ctx context.Context, samples ...Sample) error {
@@ -129,7 +130,7 @@ func (db *DB) Insert(ctx context.Context, samples ...Sample) error {
 		_, err := stmt.ExecContext(ctx,
 			s.ProbeID, s.Time.UnixMilli(), s.Target, s.Scenario, s.Turn, ttft, s.Total.Microseconds(),
 			s.InputTokens, s.OutputTokens, s.HTTPStatus, s.ProviderError, s.Error,
-			s.StreamCut, s.CacheReadTokens, s.CacheWriteTokens, s.ExpectOK)
+			s.StreamCut, s.CacheReadTokens, s.CacheWriteTokens, s.ExpectOK, s.Cycle)
 		if err != nil {
 			return fmt.Errorf("insert %s turn %d: %w", s.Target, s.Turn, err)
 		}
@@ -167,7 +168,7 @@ func (db *DB) Samples(ctx context.Context, q Query) ([]Sample, error) {
 
 const selectSamples = `SELECT id, probe_id, ts_ms, target, scenario, turn, ttft_us, total_us,
 	input_tokens, output_tokens, http_status, provider_error, error,
-	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok FROM samples`
+	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok, cycle FROM samples`
 
 // SamplesAfter returns the samples whose ID is above id, in ID order. A
 // probe's turns are inserted in one transaction, so a probe is either
@@ -209,7 +210,7 @@ func scanSample(rows *sql.Rows) (Sample, error) {
 	var ttftUS sql.NullInt64
 	err := rows.Scan(&s.ID, &s.ProbeID, &tsMS, &s.Target, &s.Scenario, &s.Turn, &ttftUS, &totalUS,
 		&s.InputTokens, &s.OutputTokens, &s.HTTPStatus, &s.ProviderError, &s.Error,
-		&s.StreamCut, &s.CacheReadTokens, &s.CacheWriteTokens, &s.ExpectOK)
+		&s.StreamCut, &s.CacheReadTokens, &s.CacheWriteTokens, &s.ExpectOK, &s.Cycle)
 	s.Time = time.UnixMilli(tsMS).UTC()
 	s.TTFT = time.Duration(ttftUS.Int64) * time.Microsecond
 	s.Total = time.Duration(totalUS) * time.Microsecond

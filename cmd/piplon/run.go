@@ -152,7 +152,8 @@ func buildJobs(targets []config.Target) ([]probe.Job, error) {
 		if err != nil {
 			return nil, err
 		}
-		jobs[i] = probe.Job{Target: t.Name, Interval: t.Interval, Price: *t.Price, MaxOutputTokens: t.MaxOutputTokens, Prober: p}
+		jobs[i] = probe.Job{Target: t.Name, Interval: t.Interval, Price: *t.Price, MaxOutputTokens: t.MaxOutputTokens,
+			Prober: p, CompareWith: t.CompareWith}
 	}
 	return jobs, nil
 }
