@@ -75,22 +75,23 @@ targets:
   - name: anthropic-direct
     format: anthropic
     url: https://api.anthropic.com
-    model: claude-haiku-4-5
+    model: claude-sonnet-4-5
     key: ${ANTHROPIC_API_KEY}
-    price: {input: 1.00, output: 5.00, cache_read: 0.10, cache_write: 1.25}  # USD per Mtok
+    price: {input: 3.00, output: 15.00, cache_read: 0.30, cache_write: 3.75}  # USD per Mtok
   - name: anthropic-via-gateway
     format: openai
     url: https://litellm.internal/v1
-    model: claude-haiku-4-5
+    model: claude-sonnet-4-5
     key: ${LITELLM_KEY}
     compare_with: anthropic-direct
-    price: {input: 1.00, output: 5.00, cache_read: 0.10, cache_write: 1.25}
+    price: {input: 3.00, output: 15.00, cache_read: 0.30, cache_write: 3.75}
   - name: bedrock-eu-west-1
     format: bedrock
     region: eu-west-1
-    model: anthropic.claude-haiku-4-5
+    model: eu.anthropic.claude-sonnet-4-5-20250929-v1:0   # an inference profile ID
+    profile: piplon-probe  # optional: a profile of ~/.aws/config, else the default AWS chain
     interval: 15m        # per-target override: probe this one less often
-    price: {input: 1.00, output: 5.00, cache_read: 0.10, cache_write: 1.25}
+    price: {input: 3.00, output: 15.00, cache_read: 0.30, cache_write: 3.75}
 notify:
   slack: ${SLACK_WEBHOOK}
 ```

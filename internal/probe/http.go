@@ -130,8 +130,9 @@ func readHTTPError(resp *http.Response, turn *Turn, key config.Secret) {
 
 // keyLike matches what a provider message may quote of a key: a whole key
 // by its known prefix, masked or not (sk-, sk-ant-, sk-proj-, gsk_, xai-,
-// AIza), or a masked fragment with the characters it leaves visible.
-var keyLike = regexp.MustCompile(`(?:sk-|gsk_|xai-|AIza)[A-Za-z0-9_*-]{6,}|\*{4,}[A-Za-z0-9_-]*`)
+// AIza), an AWS access key ID (AKIA, ASIA), or a masked fragment with the
+// characters it leaves visible.
+var keyLike = regexp.MustCompile(`(?:sk-|gsk_|xai-|AIza)[A-Za-z0-9_*-]{6,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\*{4,}[A-Za-z0-9_-]*`)
 
 // minRedactedKey is the shortest key replaced by its exact value; a shorter
 // one could match ordinary words of a message.

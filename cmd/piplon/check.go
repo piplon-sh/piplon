@@ -111,10 +111,15 @@ func check(ctx context.Context, o checkOptions) (*checkReport, error) {
 		return nil, err
 	}
 	probers := make([]probe.Prober, len(cfg.Targets))
+	jobs := make([]probe.Job, len(cfg.Targets))
 	for i, t := range cfg.Targets {
-		if probers[i], err = probe.ForTarget(t); err != nil {
+		if probers[i], err = probe.ForTarget(ctx, t); err != nil {
 			return nil, err
 		}
+		jobs[i] = probe.Job{Target: t.Name, Prober: probers[i]}
+	}
+	if err := checkJobs(ctx, jobs); err != nil {
+		return nil, err
 	}
 
 	rep := &checkReport{opts: o, scenario: sc.ID(), started: time.Now(), results: make([]targetResult, len(cfg.Targets))}
