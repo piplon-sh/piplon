@@ -59,8 +59,11 @@ var defaultClient = &http.Client{}
 
 // post sends a JSON body. Besides the response it returns a function giving
 // the instant the request was fully written, where TTFT starts; before that
-// instant is known it falls back to start.
-func post(ctx context.Context, client *http.Client, url string, header http.Header, body []byte, start time.Time) (*http.Response, func() time.Time, error) {
+// instant is known it falls back to start. sign, when not nil, is called on
+// the finished request, every header set, just before it is sent; its error
+// is returned as is, and nothing is sent.
+func post(ctx context.Context, client *http.Client, url string, header http.Header, body []byte, start time.Time,
+	sign func(*http.Request) error) (*http.Response, func() time.Time, error) {
 	// The transport calls WroteRequest from its own goroutine.
 	var wrote atomic.Pointer[time.Time]
 	trace := &httptrace.ClientTrace{WroteRequest: func(httptrace.WroteRequestInfo) {
@@ -76,6 +79,11 @@ func post(ctx context.Context, client *http.Client, url string, header http.Head
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "piplon/"+version.Version)
+	if sign != nil {
+		if err := sign(req); err != nil {
+			return nil, nil, err
+		}
+	}
 	if client == nil {
 		client = defaultClient
 	}

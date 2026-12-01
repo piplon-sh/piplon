@@ -1,0 +1,6 @@
+{"event":"messageStart","payload":{"p":"abcdefghijkl","role":"assistant"}}
+{"event":"contentBlockStart","payload":{"contentBlockIndex":0,"p":"abc","start":{"toolUse":{"name":"get_time","toolUseId":"tooluse_fixture"}}}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"toolUse":{"input":"{}"}},"p":"ab"}}
+{"event":"contentBlockStop","payload":{"contentBlockIndex":0,"p":"ab"}}
+{"event":"messageStop","payload":{"p":"abcdef","stopReason":"tool_use"}}
+{"event":"metadata","payload":{"metrics":{"latencyMs":398},"p":"abc","usage":{"cacheReadInputTokens":0,"cacheWriteInputTokens":1990,"inputTokens":23,"outputTokens":14,"totalTokens":2027}}}
