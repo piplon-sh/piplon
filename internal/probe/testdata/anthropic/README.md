@@ -24,14 +24,16 @@ only when the request format is meant to change.
 
 ## Recorded answers
 
-`recorded/turnN.sse` are real streamed answers to `standard-v1`, saved by a
+`recorded/turnN.sse` are real streamed answers of `claude-haiku-5-5` to
+`standard-v2`: turn 1 writes 1 992 tokens to the prompt cache, turns 2 and 3
+read them back, and no output token goes to thinking. They are saved by a
 development tool that is not part of the piplon binary. Response headers are
 never saved, provider ids are replaced with `…scrubbed`, and the tool writes
 nothing if a turn fails or a body contains the key. One recording costs one
 real probe, a few cents:
 
 ```sh
-ANTHROPIC_API_KEY=... go run ./tools/record --format anthropic --model claude-sonnet-4-5
+ANTHROPIC_API_KEY=... go run ./tools/record --format anthropic --model claude-haiku-5-5
 ```
 
 The replay test (`go test ./internal/probe -run Recorded`) is skipped until
