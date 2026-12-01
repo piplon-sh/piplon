@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+<title>piplon</title>
+<link rel="icon" href="/assets/mark.svg?v=VERSION" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/piplon.css?v=VERSION">
+<script src="/assets/htmx.min.js?v=VERSION" defer></script>
+</head>
+<body>
+<main id="live" hx-get="/live" hx-trigger="every 10s" hx-swap="outerHTML">
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>piplon</span>
+  <span class="meta mono">09:30 UTC · updated 10 m ago · 0.13 of 5.00 USD today</span>
+</header>
+<section class="card banner" aria-label="Status">
+  <div class="problem">
+    <h1><span class="dot warn" aria-hidden="true"></span>g is cache_miss</h1>
+    <p>the gateway drops the prompt-cache markers or rewrites the prompt: d read the cache in the same cycle · <span class="mono">since 09:15 UTC</span></p>
+  </div>
+</section>
+<section class="card" aria-labelledby="targets">
+  <h2 id="targets" class="label">Targets</h2>
+  <div class="scroll">
+  <table class="targets">
+    <thead><tr><th>Target</th><th>State</th><th class="num">TTFT p50</th><th class="num">Err 1h</th><th>Cache</th><th class="num">Last</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">d</td><td class="mono"><span class="dot ok" aria-hidden="true"></span>ok</td><td class="num mono">400 ms</td><td class="num mono">0.0 %</td><td class="mono">hit</td><td class="num mono">10 m ago</td></tr>
+      <tr><td class="mono">g</td><td class="mono"><span class="dot warn" aria-hidden="true"></span>cache_miss</td><td class="num mono">650 ms</td><td class="num mono">25.0 %</td><td class="mono">-</td><td class="num mono">10 m ago</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="card" aria-labelledby="compare">
+  <h2 id="compare" class="label">Direct vs gateway · 1 hour</h2>
+  <div class="scroll">
+  <table class="compare">
+    <thead><tr><th>Gateway</th><th>Direct</th><th class="num">TTFT p50 overhead</th><th class="num">Gateway only errors</th><th class="num">Direct only errors</th><th class="num">Cache direct / gateway</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">g</td><td class="mono">d</td><td class="num mono">&#43;250 ms</td><td class="num mono">1 of 4</td><td class="num mono">0 of 4</td><td class="num mono">100 % / 0 %</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="card" aria-labelledby="incidents">
+  <h2 id="incidents" class="label">Incidents · 7 days</h2>
+  <p class="empty">No incident in the last 7 days.</p>
+</section>
+</main>
+</body>
+</html>

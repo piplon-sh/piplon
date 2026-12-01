@@ -152,12 +152,12 @@ func (d *dashboard) render(name string) http.HandlerFunc {
 func (d *dashboard) snapshot(ctx context.Context, sinceOf func(now time.Time) time.Time) (snapshot, error) {
 	d.mu.Lock()
 	err := d.m.refresh(ctx)
-	states, spent, now := slices.Clone(d.m.states), d.m.spent, d.m.now
+	states, spent, now, pairs := slices.Clone(d.m.states), d.m.spent, d.m.now, slices.Clone(d.m.pairs)
 	d.mu.Unlock()
 	if err != nil {
 		return snapshot{}, err
 	}
-	snap := snapshot{Now: now, Since: sinceOf(now), DailyUSD: d.opts.DailyUSD, SpentUSD: spent}
+	snap := snapshot{Now: now, Since: sinceOf(now), DailyUSD: d.opts.DailyUSD, SpentUSD: spent, Pairs: pairs}
 	samples, err := d.db.Samples(ctx, store.Query{Since: now.Add(-recentWindow)})
 	if err != nil {
 		return snapshot{}, err
