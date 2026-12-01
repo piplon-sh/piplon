@@ -1,0 +1,4 @@
+TARGET             STATE  TTFT p50  ERR 1h   CACHE  LAST      NOTE
+anthropic-direct   ok     412 ms    0.0 %    hit    3 s ago
+bedrock-eu-west-1  ok     690 ms    0.0 %    hit    2 m ago
+openai-direct      down   -         100.0 %  -      41 s ago  turn 1: http 401: authentication_erro…

@@ -32,6 +32,10 @@ type row struct {
 	TTFT   time.Duration // p50 over the last hour; 0 when unknown
 	ErrPct float64       // share of failed probes over the last hour
 	Probes int           // probes over the last hour
+	// CompareWith names the direct target this one is compared with, empty
+	// for none; Pair is what their shared cycles of the last hour say.
+	CompareWith string
+	Pair        string
 }
 
 // apply sets State, Cache, Note and Last from one outcome and the target's
@@ -84,30 +88,120 @@ var (
 	}
 )
 
-// minNote is the narrowest NOTE column worth showing; gap is the space
-// between two columns.
+// minNote is the narrowest NOTE column worth showing; minCompareNote the
+// narrowest when a compared target makes LAST go first, enough for the TTFT a
+// gateway adds (+339 ms); gap is the space between two columns.
 const (
-	minNote = 20
-	gap     = 2
+	minNote        = 20
+	minCompareNote = 10
+	gap            = 2
 )
 
-// render draws the table within width columns. NOTE takes what is left and
-// is truncated to it; below minNote it is hidden, then LAST.
+// render draws the table within width columns, targets sorted by name and
+// each gateway under its direct target, marked ↳, its comparison after its
+// note. NOTE takes what is left and is truncated to it; below minNote it is
+// hidden, then LAST. When a target is compared, NOTE carries the comparison,
+// so LAST is hidden first to keep it, down to minCompareNote columns.
 func render(rows []row, width int, now time.Time) string {
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Target < rows[j].Target })
-	six := renderCols(rows, 6, now)
-	if lipgloss.Width(six) > width {
-		return renderCols(rows, 5, now)
+	names := make([]string, len(rows))
+	for i, r := range rows {
+		names[i] = r.Target
 	}
-	room := width - lipgloss.Width(six) - gap
-	if room < minNote || !slices.ContainsFunc(rows, func(r row) bool { return r.Note != "" }) {
+	order, under := grouped(names, func(i int) string { return rows[i].CompareWith })
+	shown := make([]row, len(order))
+	for k, i := range order {
+		r := rows[i]
+		if under[k] {
+			r.Target = "↳ " + r.Target
+		}
+		if r.Pair != "" {
+			r.Note = strings.TrimPrefix(r.Note+" · "+r.Pair, " · ")
+		}
+		shown[k] = r
+	}
+	rows = shown
+	six := renderCols(rows, colsLast, now)
+	if lipgloss.Width(six) > width {
+		return renderCols(rows, colsBase, now)
+	}
+	if !slices.ContainsFunc(rows, func(r row) bool { return r.Note != "" }) {
 		return six
 	}
+	if room := width - lipgloss.Width(six) - gap; room >= minNote {
+		return renderCols(cutNotes(rows, room), colsAll, now)
+	}
+	if slices.ContainsFunc(rows, func(r row) bool { return r.CompareWith != "" }) {
+		if room := width - lipgloss.Width(renderCols(rows, colsBase, now)) - gap; room >= minCompareNote {
+			return renderCols(cutNotes(rows, room), colsNote, now)
+		}
+	}
+	return six
+}
+
+// Column sets, as indexes into the table's columns: TARGET, STATE, TTFT p50,
+// ERR 1h, CACHE, LAST, NOTE.
+var (
+	colsBase = []int{0, 1, 2, 3, 4}
+	colsLast = []int{0, 1, 2, 3, 4, 5}
+	colsNote = []int{0, 1, 2, 3, 4, 6}
+	colsAll  = []int{0, 1, 2, 3, 4, 5, 6}
+)
+
+// cutNotes is rows with each NOTE truncated to n runes.
+func cutNotes(rows []row, n int) []row {
 	cut := slices.Clone(rows)
 	for i := range cut {
-		cut[i].Note = truncate(cut[i].Note, room)
+		cut[i].Note = truncate(cut[i].Note, n)
 	}
-	return renderCols(cut, 7, now)
+	return cut
+}
+
+// grouped orders targets so that each one compared with another (with)
+// comes right after that one, in the order given; a target whose direct
+// target is not among them keeps its place. under reports, in the new order,
+// which ones are placed under their direct target.
+func grouped(names []string, with func(i int) string) (order []int, under []bool) {
+	present := make(map[string]bool, len(names))
+	for _, n := range names {
+		present[n] = true
+	}
+	for i := range names {
+		if present[with(i)] {
+			continue // placed under its direct target
+		}
+		order, under = append(order, i), append(under, false)
+		for j := range names {
+			if with(j) == names[i] {
+				order, under = append(order, j), append(under, true)
+			}
+		}
+	}
+	return order, under
+}
+
+// pairNote is the NOTE a gateway gets from its last hour of cycles shared
+// with its direct target: the TTFT it adds, the cycles only one side failed,
+// and a cache the direct path read more often.
+func pairNote(p analyze.PairRecent) string {
+	var parts []string
+	if p.Compared > 0 {
+		parts = append(parts, fmt.Sprintf("%+d ms", p.Overhead.Milliseconds()))
+	}
+	if p.GatewayOnly > 0 {
+		parts = append(parts, fmt.Sprintf("gateway only: %d of %d", p.GatewayOnly, p.Cycles))
+	}
+	if p.DirectOnly > 0 {
+		parts = append(parts, fmt.Sprintf("direct only: %d of %d", p.DirectOnly, p.Cycles))
+	}
+	if p.DirectKnown > 0 && p.GatewayKnown > 0 && p.GatewayHits*p.DirectKnown < p.DirectHits*p.GatewayKnown {
+		if p.GatewayHits == 0 {
+			parts = append(parts, "direct hit")
+		} else {
+			parts = append(parts, fmt.Sprintf("cache %d/%d, direct %d/%d", p.GatewayHits, p.GatewayKnown, p.DirectHits, p.DirectKnown))
+		}
+	}
+	return strings.Join(parts, " · ")
 }
 
 // truncate cuts s to n runes, ending with an ellipsis when it was longer.
@@ -118,11 +212,20 @@ func truncate(s string, n int) string {
 	return s
 }
 
-func renderCols(rows []row, cols int, now time.Time) string {
-	headers := []string{"TARGET", "STATE", "TTFT p50", "ERR 1h", "CACHE", "LAST", "NOTE"}[:cols]
+// renderCols draws the columns cols, indexes into the table's columns; STATE
+// must be the second.
+func renderCols(rows []row, cols []int, now time.Time) string {
+	pick := func(all []string) []string {
+		out := make([]string, len(cols))
+		for i, c := range cols {
+			out[i] = all[c]
+		}
+		return out
+	}
+	headers := pick([]string{"TARGET", "STATE", "TTFT p50", "ERR 1h", "CACHE", "LAST", "NOTE"})
 	cells := make([][]string, len(rows))
 	for i, r := range rows {
-		cells[i] = []string{r.Target, r.State, ms(r.TTFT), pct(r), r.Cache, ago(r.Last, now), r.Note}[:cols]
+		cells[i] = pick([]string{r.Target, r.State, ms(r.TTFT), pct(r), r.Cache, ago(r.Last, now), r.Note})
 	}
 	t := table.New().Headers(headers...).Rows(cells...).
 		Border(lipgloss.HiddenBorder()).BorderTop(false).BorderBottom(false).

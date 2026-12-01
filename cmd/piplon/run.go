@@ -140,7 +140,7 @@ func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) er
 			return fmt.Sprintf("piplon %s · %s · %d targets · every %s · %.4f of %.2f USD today",
 				version.Version, sc.ID(), len(jobs), short(cfg.Interval), budget.Spent(), cfg.Budget.DailyUSD)
 		}
-		view.start(header, names, db)
+		view.start(header, cfg.Targets, sc.Cache.ExpectHitFromTurn, db)
 		wg.Go(func() { view.run(ctx) })
 	}
 	log.Info("piplon running", "scenario", sc.ID(), "targets", len(jobs),

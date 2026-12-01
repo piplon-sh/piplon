@@ -311,3 +311,24 @@ func TestCheckOutputGolden(t *testing.T) {
 		}
 	}
 }
+
+// The text output places a gateway under its direct target, as the run
+// table does, wherever the config lists it; the JSON keeps config order.
+func TestCheckTextGroupsGateways(t *testing.T) {
+	r := goldenReport()
+	r.results[1].target.CompareWith = "anthropic-direct"
+	r.results[0], r.results[1] = r.results[1], r.results[0] // the gateway first, as a config may list it
+	var text strings.Builder
+	if err := r.text(&text); err != nil {
+		t.Fatal(err)
+	}
+	// check writes for a log or a CI job, not a terminal: no width to fit.
+	checkTableGolden(t, "check_compare.golden.txt", strings.TrimSuffix(text.String(), "\n"), 1000)
+	lines := strings.Split(text.String(), "\n")
+	if !strings.HasPrefix(lines[3], "anthropic-direct") || !strings.HasPrefix(lines[4], "↳ anthropic-gateway") {
+		t.Errorf("rows:\n%s", text.String())
+	}
+	if doc := r.doc(); doc.Targets[0].Name != "anthropic-gateway" {
+		t.Errorf("JSON order changed: %s first", doc.Targets[0].Name)
+	}
+}

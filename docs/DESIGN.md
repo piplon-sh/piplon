@@ -41,7 +41,7 @@ One accent. Colour carries state only; never decoration. Every state has a text 
 ## Terminal
 
 - `lipgloss` only. Same state colours. No spinners that spin forever; progress shows a count.
-- The `run` table is the hero. Columns: target · state · TTFT p50 · err 1h · cache · last · note (←). It must be readable in an 80-column terminal by hiding `note` first, then `last`.
+- The `run` table is the hero. Columns: target · state · TTFT p50 · err 1h · cache · last · note (←). It must be readable in an 80-column terminal by hiding `note` first, then `last`. Exception: when a target is compared with another (`compare_with`), `note` carries the comparison, so `last` is hidden first, and `note` stays while it has at least 10 columns. A compared target sits under its direct target, marked `↳`.
 - Errors: one line, lower-case, what failed and what to do: `target anthropic-direct: key ANTHROPIC_API_KEY is not set`.
 
 ## Logo
