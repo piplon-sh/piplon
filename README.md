@@ -37,7 +37,7 @@ On a fixed interval (every 5 minutes by default), from wherever it runs, piplon 
 - **model deprecations**: a model that answered yesterday and 404s today
 - **direct vs gateway**: the same request down both paths, side by side
 
-It learns a baseline per hour and weekday, opens and closes incidents, and tells you on Slack, Discord, PagerDuty or a webhook, with the probable cause.
+It learns a baseline per hour and weekday, opens and closes incidents, and tells you on Slack, Discord or a webhook, with the probable cause.
 
 ```
 $ piplon run
@@ -55,14 +55,10 @@ The first probe sets STATE, so a bad key shows as `down` at once; after that STA
 ## Install
 
 ```sh
-brew install piplon-sh/tap/piplon        # macOS / Linux
-# or
-curl -fsSL https://piplon.sh/install | sh
-# or
 go install github.com/piplon-sh/piplon/cmd/piplon@latest
 ```
 
-Container images and a Helm chart follow the first release.
+It needs Go 1.26 or later. Release binaries, a Homebrew tap and container images come with the first release: see [Planned](#planned).
 
 ## Quick start
 
@@ -104,7 +100,6 @@ notify:
 piplon run                 # probe forever, print a live table, store in ./piplon.db
 piplon serve               # local dashboard + /metrics for Prometheus
 piplon check --max-ttft 2s # one shot, exit 1 on failure. For CI and pre-deploy gates
-piplon agent --join        # put your city on the public map (opt-in, aggregates only)
 ```
 
 ## Direct vs gateway
@@ -140,7 +135,7 @@ Probes are real requests, so they cost tokens. With `standard-v2` (about 2 000 i
 |---|---|---|---|
 | Haiku 5.5 | 0.03 – 0.06 | 0.09 – 0.18 | 0.11 – 0.88 |
 
-USD per target per day, from the token counts of a real recording (`internal/probe/testdata/anthropic/recorded`: a prompt prefix of 1 992 tokens, 4 to 42 other input tokens and 4 or 5 output tokens per turn), at Anthropic's list prices for Claude Haiku 5.5 on prompts under 100 000 tokens. The low end is with the prompt cache, written on turn 1 and read on turns 2 and 3, and also read on turn 1 at 60 s while it is still warm; at 5 min it may have expired, so the figure counts a write. The high end is without caching, for example through a gateway that drops cache markers. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages.
+USD per target per day. These figures are computed, not measured, and will be replaced by the cost of a day of real probing. They come from the token counts of a real recording (`internal/probe/testdata/anthropic/recorded`: a prompt prefix of 1 992 tokens, 4 to 42 other input tokens and 4 or 5 output tokens per turn), at Anthropic's list prices for Claude Haiku 5.5 on prompts under 100 000 tokens. The low end is with the prompt cache, written on turn 1 and read on turns 2 and 3, and also read on turn 1 at 60 s while it is still warm; at 5 min it may have expired, so the figure counts a write. The high end is without caching, for example through a gateway that drops cache markers. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages (the example's Bedrock price is [#81](https://github.com/piplon-sh/piplon/issues/81)).
 
 A Haiku-class model is enough to watch availability, latency and prompt caching: the recording shows Claude Haiku 5.5 reading the cache on turns 2 and 3. A target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
 
@@ -151,14 +146,24 @@ A Haiku-class model is enough to watch availability, latency and prompt caching:
 piplon does not come with its own dashboard product. It feeds the tools you already run.
 
 - **Prometheus**: `/metrics` endpoint, scrape it with Prometheus, VictoriaMetrics, Grafana Agent, Datadog, New Relic, anything that speaks the format
-- **OpenTelemetry**: OTLP traces and metrics to any collector
 - **JSON logs**: one line per probe, pipe them into Loki, Elastic, Splunk, CloudWatch, or `jq`
 - **Webhook**: every incident opening, update and close as a JSON POST (`piplon.incident.v1`), so a custom system or a workflow engine can react; delivery is at least once, so deduplicate on its `id`
 - **SQLite**: every sample is a row in a file you own; query it with `sqlite3`, DuckDB, a notebook, or your own script
-- **Notifications**: Slack, Discord, email, PagerDuty, generic webhook
+- **Notifications**: Slack, Discord, generic webhook
 - **Terminal and local dashboard**: `run` and `serve`, when you want to look without wiring anything
 
-If your stack is not in that list and it can read Prometheus, OTLP, JSON or a webhook, it is covered.
+If your stack is not in that list and it can read Prometheus, JSON or a webhook, it is covered.
+
+## Planned
+
+None of this exists yet; it is the plan, in [docs/ROADMAP.md](docs/ROADMAP.md), and may change.
+
+- **Release binaries, a Homebrew tap and container images** with the first release, v0.1.0; a Helm chart after it.
+- **More notification channels**: email and PagerDuty.
+- **More providers**: Google Gemini ([#66](https://github.com/piplon-sh/piplon/issues/66)).
+- **OpenTelemetry export** (OTLP) and a Grafana dashboard, in v0.3.
+- **The public map**: `piplon agent --join` will push hourly aggregates, never keys, prompts or raw samples, to piplon.sh, a world map of probes, provider reliability and incidents, in v0.2.
+- **Measured costs**: the figures in [What it costs](#what-it-costs) will be replaced by the cost of a day of real probing.
 
 ## Roadmap
 
