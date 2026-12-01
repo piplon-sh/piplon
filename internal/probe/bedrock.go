@@ -56,8 +56,7 @@ type bedrockMessage struct {
 }
 
 type bedrockInference struct {
-	MaxTokens   int     `json:"maxTokens"`
-	Temperature float64 `json:"temperature"`
+	MaxTokens int `json:"maxTokens"`
 }
 
 type bedrockToolConfig struct {
@@ -122,7 +121,7 @@ func (b *Bedrock) request(s *scenario.Scenario, msgs []bedrockMessage) bedrockRe
 	req := bedrockRequest{
 		System:          []bedrockBlock{{Text: s.SystemPrompt()}, cacheHere},
 		Messages:        msgs,
-		InferenceConfig: bedrockInference{MaxTokens: maxOutput(b.MaxOutputTokens, s), Temperature: s.Limits.Temperature},
+		InferenceConfig: bedrockInference{MaxTokens: maxOutput(b.MaxOutputTokens, s)},
 	}
 	if len(s.Tools) > 0 {
 		req.ToolConfig = &bedrockToolConfig{Tools: make([]bedrockTool, len(s.Tools))}

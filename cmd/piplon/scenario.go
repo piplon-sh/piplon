@@ -10,7 +10,7 @@ import (
 	"github.com/piplon-sh/piplon/scenarios"
 )
 
-const defaultScenario = "standard-v1"
+const defaultScenario = "standard-v2"
 
 func newScenarioCmd() *cobra.Command {
 	cmd := &cobra.Command{

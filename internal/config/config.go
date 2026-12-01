@@ -96,7 +96,7 @@ const DefaultListen = "127.0.0.1:9464"
 
 func defaults() *Config {
 	return &Config{
-		Scenario:    "standard-v1",
+		Scenario:    "standard-v2",
 		Interval:    5 * time.Minute,
 		Timeout:     30 * time.Second,
 		Jitter:      5 * time.Second,

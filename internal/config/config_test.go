@@ -36,7 +36,7 @@ func TestParseMinimalAppliesDefaults(t *testing.T) {
 		name      string
 		got, want any
 	}{
-		{"scenario", cfg.Scenario, "standard-v1"},
+		{"scenario", cfg.Scenario, "standard-v2"},
 		{"interval", cfg.Interval, 5 * time.Minute},
 		{"timeout", cfg.Timeout, 30 * time.Second},
 		{"jitter", cfg.Jitter, 5 * time.Second},
@@ -82,7 +82,7 @@ targets:
 
 func TestParseFullExample(t *testing.T) {
 	const full = `
-scenario: standard-v1
+scenario: standard-v2
 interval: 60s
 budget:
   daily_usd: 2.50
@@ -259,6 +259,12 @@ func TestParseErrors(t *testing.T) {
 			yaml:    target(okTarget + "    compare_with: t1\n"),
 			wantErr: ErrInvalid,
 			wantMsg: "target t1: compare_with: cannot compare a target with itself",
+		},
+		{
+			name:    "standard-v1 is no longer shipped",
+			yaml:    "scenario: standard-v1\n" + target(okTarget),
+			wantErr: ErrInvalid,
+			wantMsg: `scenario: "standard-v1" is not a shipped scenario`,
 		},
 		{
 			name:    "global interval too short",

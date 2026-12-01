@@ -25,8 +25,7 @@
     }
   ],
   "inferenceConfig": {
-    "maxTokens": 20,
-    "temperature": 0
+    "maxTokens": 20
   },
   "toolConfig": {
     "tools": [

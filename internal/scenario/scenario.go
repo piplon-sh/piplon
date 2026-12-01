@@ -34,7 +34,6 @@ type Scenario struct {
 // Limits bounds the request.
 type Limits struct {
 	MaxOutputTokens int           `yaml:"max_output_tokens" json:"max_output_tokens"`
-	Temperature     float64       `yaml:"temperature" json:"temperature"`
 	Stream          bool          `yaml:"stream" json:"stream"`
 	Timeout         time.Duration `yaml:"timeout" json:"-"`
 	// InputTokens is the measured input size of one turn, used only to
@@ -72,7 +71,7 @@ type Expect struct {
 	Contains string `yaml:"contains" json:"contains,omitempty"`
 }
 
-// ID is the versioned name stored with every sample, for example "standard-v1".
+// ID is the versioned name stored with every sample, for example "standard-v2".
 func (s *Scenario) ID() string { return fmt.Sprintf("%s-v%d", s.Name, s.Version) }
 
 // PaddingText returns the generated padding.

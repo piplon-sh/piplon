@@ -25,13 +25,12 @@ type Anthropic struct {
 }
 
 type anthropicRequest struct {
-	Model       string             `json:"model"`
-	MaxTokens   int                `json:"max_tokens"`
-	Temperature float64            `json:"temperature"`
-	Stream      bool               `json:"stream"`
-	System      []anthropicText    `json:"system"`
-	Tools       []anthropicTool    `json:"tools,omitempty"`
-	Messages    []anthropicMessage `json:"messages"`
+	Model     string             `json:"model"`
+	MaxTokens int                `json:"max_tokens"`
+	Stream    bool               `json:"stream"`
+	System    []anthropicText    `json:"system"`
+	Tools     []anthropicTool    `json:"tools,omitempty"`
+	Messages  []anthropicMessage `json:"messages"`
 }
 
 type anthropicText struct {
@@ -114,13 +113,12 @@ func (a *Anthropic) request(s *scenario.Scenario, msgs []anthropicMessage) anthr
 		tools[i] = anthropicTool{Name: t.Name, Description: t.Description, InputSchema: t.Parameters}
 	}
 	return anthropicRequest{
-		Model:       a.Model,
-		MaxTokens:   maxOutput(a.MaxOutputTokens, s),
-		Temperature: s.Limits.Temperature,
-		Stream:      true,
-		System:      []anthropicText{{Type: "text", Text: s.SystemPrompt(), CacheControl: ephemeral}},
-		Tools:       tools,
-		Messages:    msgs,
+		Model:     a.Model,
+		MaxTokens: maxOutput(a.MaxOutputTokens, s),
+		Stream:    true,
+		System:    []anthropicText{{Type: "text", Text: s.SystemPrompt(), CacheControl: ephemeral}},
+		Tools:     tools,
+		Messages:  msgs,
 	}
 }
 

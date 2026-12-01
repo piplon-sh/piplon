@@ -18,7 +18,7 @@ type Sample struct {
 	Cycle            string    // shared with the probes of the same cycle, empty for a target probed on its own
 	Time             time.Time // when the turn started, stored at ms precision in UTC
 	Target           string
-	Scenario         string // scenario ID, for example "standard-v1"
+	Scenario         string // scenario ID, for example "standard-v2"
 	Turn             int    // 1-based
 	TTFT             time.Duration
 	Total            time.Duration

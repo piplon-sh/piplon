@@ -5,7 +5,7 @@ package scenarios
 import "embed"
 
 // FS holds every shipped scenario, one file per version (for example
-// standard-v1.yaml). Files are never edited in place: a change is a new version.
+// standard-v2.yaml). Files are never edited in place: a change is a new version.
 //
 //go:embed *.yaml
 var FS embed.FS
