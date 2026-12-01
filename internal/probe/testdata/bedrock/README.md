@@ -74,6 +74,15 @@ go run ./tools/record --format bedrock --region $R --profile <a profile without 
   --model $M --save-error denied_403.json
 ```
 
+Recorded on eu-west-1, with the types the tool printed:
+
+| File | Type | What it stands for |
+|---|---|---|
+| `model_legacy_404.json` | `ResourceNotFoundException` | a model Bedrock marks Legacy, served only to accounts that used it in the last 30 days (`eu.anthropic.claude-sonnet-4-5-20250929-v1:0`, listed ACTIVE by `list-inference-profiles`); the message starts with "Access denied." |
+| `use_case_missing_404.json` | `ResourceNotFoundException` | an account that has not submitted Anthropic's use case form (`eu.anthropic.claude-sonnet-4-6`): the model exists, so not gone; turn 1 answered and turn 2 got this |
+| `model_not_available_403.json` | `AccessDeniedException` | a model the account is not entitled to (`eu.` and `global.anthropic.claude-sonnet-5-5`), although `get-foundation-model-availability` reports it AVAILABLE and AUTHORIZED; the message points to AWS Sales |
+| `temperature_deprecated_400.json` | `ValidationException` | `temperature` sent to a model that no longer takes it (`eu.anthropic.claude-sonnet-5-5`, before standard-v2 dropped it) |
+
 `go test ./internal/probe -run BedrockRecorded` replays them; each case is
 skipped until its file exists. The success replay also checks that
 `inputTokens` leaves out the tokens read from the cache, as the adapter

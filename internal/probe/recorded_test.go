@@ -140,6 +140,10 @@ func TestBedrockRecordedErrors(t *testing.T) {
 		{"model_invalid_400.json", "ValidationException", 400, "model identifier is invalid"},
 		{"on_demand_unsupported_400.json", "ValidationException", 400, "on-demand throughput"},
 		{"denied_403.json", "AccessDeniedException", 403, ""},
+		{"model_legacy_404.json", "ResourceNotFoundException", 404, "marked by provider as Legacy"},
+		{"use_case_missing_404.json", "ResourceNotFoundException", 404, "use case details have not been submitted"},
+		{"temperature_deprecated_400.json", "ValidationException", 400, "is deprecated for this model"},
+		{"model_not_available_403.json", "AccessDeniedException", 403, "is not available for this account"},
 	} {
 		t.Run(tt.file, func(t *testing.T) {
 			if _, err := os.Stat(filepath.Join("testdata", "bedrock", tt.file)); err != nil {
