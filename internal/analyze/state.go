@@ -78,7 +78,8 @@ func Classify(o probe.Outcome, base Stats, learned bool, cacheFrom int) Verdict 
 // expectation. i is the turn's index.
 func failure(i int, t probe.Turn) (State, string) {
 	switch {
-	case t.HTTPStatus == 404 || t.ProviderError == "not_found_error" || t.ProviderError == "model_not_found":
+	case (t.HTTPStatus == 404 || t.ProviderError == "not_found_error" || t.ProviderError == "model_not_found" || bedrockGone(t)) &&
+		!bedrockAccountNotReady(t):
 		return Gone, fmt.Sprintf("turn %d: %s", i+1, t.Error)
 	case t.Refused():
 		return Refused, fmt.Sprintf("turn %d: %s", i+1, t.Error)

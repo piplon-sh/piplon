@@ -18,7 +18,10 @@
 // Classify judges one probe into a Verdict: a State, a detail naming the
 // failing turn or the figure behind a learned state, and the cache result
 // (hit, miss or -). Failures need no baseline and rank gone (404, model not
-// found), down (turn 1 got no answer), errors (a later turn failed, any
+// found, and on Bedrock ResourceNotFoundException, a Legacy model included,
+// or a ValidationException for an invalid model identifier or a model past
+// its end of life; never Bedrock's 404 for an account without Anthropic's
+// use case form, where the model exists), down (turn 1 got no answer), errors (a later turn failed, any
 // answer missed its expectation, or a reasoning model ran out of output tokens
 // before answering, which is an answer, so never down), then refused (the model declined: its own
 // state, neither errors nor down). A probe with no failure is slow when its
@@ -29,10 +32,19 @@
 // these use: the median of its turns.
 //
 // Every non-ok Verdict carries a probable cause, one sentence an operator can
-// act on: a rejected key (401, 403), a rate limit (429), an overloaded
-// provider (529), a server error, a timeout, a cut stream, no HTTP answer
-// (DNS, TLS, network), a model not found, a refusal with its category, a
-// reasoning model out of output tokens (set reasoning_effort or
+// act on. A provider error whose name says the cause decides first, before the
+// state and the HTTP status, its message deciding where Bedrock uses one name
+// for several situations: throttling, a model not ready, access denied by IAM,
+// an account still being verified or a model the account is not entitled to,
+// AWS credentials rejected or expired, a rejected signature, a Legacy model, a
+// missing use case form, a model that needs an inference profile, a parameter
+// the model no longer takes, a model timeout or failure, a server error (also
+// mid-stream, with status 200), and a guardrail that replaced the answer; a
+// turn that could not be signed has its own cause, not a network one.
+// Otherwise the cause is a rejected key (401, 403), a rate limit (429), an
+// overloaded provider (529), a server error, a timeout, a cut stream, no HTTP
+// answer (DNS, TLS, network), a model not found, a refusal with its category,
+// a reasoning model out of output tokens (set reasoning_effort or
 // max_output_tokens), or a slower than usual or no longer cached path.
 //
 // Status applies hysteresis. The first probe's verdict sets State at once, so
