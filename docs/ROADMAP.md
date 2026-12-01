@@ -58,4 +58,4 @@ Goal: piplon.sh shows a world map with 3 official probes and the first community
 - A gateway, a router, a cache, a proxy of any kind
 - Model quality evaluation
 - A JavaScript SPA dashboard
-- Windows as a first-class target before v0.3 (binaries are built; not tested)
+- Windows as a first-class target before v0.3 (no binaries until it is tested)

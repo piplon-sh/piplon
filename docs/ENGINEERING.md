@@ -62,4 +62,4 @@ Standard library first. Allowed without discussion: `cobra`, `modernc.org/sqlite
 
 ## Releases
 
-Semantic versioning. `git tag -s vX.Y.Z` on `main` triggers `.github/workflows/release.yml`: goreleaser builds darwin/linux/windows binaries, signs the checksums with cosign (keyless), attaches an SBOM, pushes the container image to GHCR and updates the Homebrew tap. The GitHub release is created as a draft; the changelog is generated from commit messages, which is why they matter.
+Semantic versioning. `git tag -s vX.Y.Z` on `main` triggers `.github/workflows/release.yml`: goreleaser builds darwin/linux binaries (amd64, arm64), signs the checksums with cosign (keyless), attaches an SBOM, pushes the container image to GHCR and updates the Homebrew tap. The GitHub release is created as a draft; the changelog is generated from commit messages, which is why they matter.
