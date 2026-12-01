@@ -40,3 +40,42 @@ only when the request format is meant to change.
 The event-stream decoder itself is tested on frames built byte by byte in
 `eventstream_test.go`. Recorded answers from a real Bedrock endpoint will
 check both against real bytes.
+
+## Recorded answers
+
+`recorded/turnN.eventstream` are real ConverseStream answers to `standard-v1`,
+saved byte for byte by a development tool that is not part of the piplon
+binary. Response headers are never saved. A frame cannot be scrubbed without
+breaking its checksums, so the tool writes nothing if one holds a provider id
+or an ARN, or if any body contains the AWS credentials it signed with. Error
+bodies are JSON: their AWS account IDs and caller names (role, user, session)
+are replaced.
+
+The tool signs as piplon does: AWS credentials from the default chain, or
+from `--profile`. The identity needs `bedrock:InvokeModel` and
+`bedrock:InvokeModelWithResponseStream` on the foundation model and the
+inference profile, and the account needs access to the model in the region.
+One recording costs one real probe, a few cents.
+
+```sh
+R=eu-west-1 P=piplon-probe
+M=eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+
+# Three turns: a cache write, then two cache reads.
+go run ./tools/record --format bedrock --region $R --profile $P --model $M
+
+# Errors, saved next to recorded/; the tool prints the error type, which
+# comes in a header it does not save.
+go run ./tools/record --format bedrock --region $R --profile $P \
+  --model anthropic.piplon-no-such-model-v1:0 --save-error model_invalid_400.json
+go run ./tools/record --format bedrock --region $R --profile $P \
+  --model anthropic.claude-sonnet-4-5-20250929-v1:0 --save-error on_demand_unsupported_400.json
+go run ./tools/record --format bedrock --region $R --profile <a profile without bedrock access> \
+  --model $M --save-error denied_403.json
+```
+
+`go test ./internal/probe -run BedrockRecorded` replays them; each case is
+skipped until its file exists. The success replay also checks that
+`inputTokens` leaves out the tokens read from the cache, as the adapter
+assumes, and the error replays that each message holds what `analyze` looks
+for to tell a retired model from a request to fix.
