@@ -16,6 +16,7 @@ targets:
     model: claude-haiku-5-5
     key: ${LITELLM_KEY}
     compare_with: anthropic-direct   # same request, same cycle: what the gateway changes
+    cache_markers: true              # mark the prompt for caching, as anthropic-direct does
     price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
   - name: bedrock-eu-west-1
     format: bedrock
