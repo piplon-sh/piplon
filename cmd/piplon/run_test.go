@@ -140,10 +140,10 @@ func TestRunProbesStoresAndStops(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(samples) != 3 {
-		t.Fatalf("got %d samples, want the 3 turns of standard-v1", len(samples))
+		t.Fatalf("got %d samples, want the 3 turns of standard-v2", len(samples))
 	}
 	for _, s := range samples {
-		if !s.ExpectOK || s.Scenario != "standard-v1" {
+		if !s.ExpectOK || s.Scenario != "standard-v2" {
 			t.Errorf("turn %d: expect_ok=%v scenario=%q", s.Turn, s.ExpectOK, s.Scenario)
 		}
 	}
@@ -168,7 +168,7 @@ func TestRunShowsTheLiveTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := screen.String()
-	for _, want := range []string{"standard-v1 · 1 targets · every 10s", "TARGET", "fake", "ok"} {
+	for _, want := range []string{"standard-v2 · 1 targets · every 10s", "TARGET", "fake", "ok"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("screen is missing %q:\n%s", want, got)
 		}

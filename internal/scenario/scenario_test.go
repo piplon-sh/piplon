@@ -11,16 +11,16 @@ import (
 	"time"
 )
 
-const goldenPath = "testdata/standard-v1.golden.json"
+const goldenPath = "testdata/standard-v2.golden.json"
 
 var update = flag.Bool("update", false, "rewrite golden files in testdata/")
 
-func TestLoadStandardV1(t *testing.T) {
-	s, err := Load("standard-v1")
+func TestLoadStandardV2(t *testing.T) {
+	s, err := Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.ID() != "standard-v1" {
+	if s.ID() != "standard-v2" {
 		t.Errorf("ID: got %q", s.ID())
 	}
 	if s.Limits.MaxOutputTokens != 20 || !s.Limits.Stream || s.Limits.Timeout != 30*time.Second {
@@ -34,11 +34,11 @@ func TestLoadStandardV1(t *testing.T) {
 	}
 }
 
-// TestGoldenStandardV1 pins the exact bytes every provider receives. If it
+// TestGoldenStandardV2 pins the exact bytes every provider receives. If it
 // fails, the scenario content changed: that is a new scenario version, not an
 // update of this golden file.
-func TestGoldenStandardV1(t *testing.T) {
-	s, err := Load("standard-v1")
+func TestGoldenStandardV2(t *testing.T) {
+	s, err := Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,16 +56,16 @@ func TestGoldenStandardV1(t *testing.T) {
 		t.Fatalf("%v (run go test -update once to create it)", err)
 	}
 	if !bytes.Equal(got, want) {
-		t.Fatalf("rendering of standard-v1 changed; content changes need a new scenario version")
+		t.Fatalf("rendering of standard-v2 changed; content changes need a new scenario version")
 	}
 }
 
 func TestRenderIsDeterministic(t *testing.T) {
-	a, err := Load("standard-v1")
+	a, err := Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := Load("standard-v1")
+	b, err := Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 }
 
 func TestPaddingSize(t *testing.T) {
-	s, err := Load("standard-v1")
+	s, err := Load("standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,8 +155,8 @@ func TestInventoryLists(t *testing.T) {
 
 func TestNames(t *testing.T) {
 	names := Names()
-	if len(names) == 0 || names[0] != "standard-v1" {
-		t.Errorf("got %v, want standard-v1 listed", names)
+	if len(names) == 0 || names[0] != "standard-v2" {
+		t.Errorf("got %v, want standard-v2 listed", names)
 	}
 }
 
@@ -165,7 +165,7 @@ func TestLoadUnknown(t *testing.T) {
 	if !errors.Is(err, ErrNotFound) {
 		t.Fatalf("got %v, want ErrNotFound", err)
 	}
-	if !strings.Contains(err.Error(), "standard-v1") {
+	if !strings.Contains(err.Error(), "standard-v2") {
 		t.Errorf("error %q should list the available scenarios", err)
 	}
 }
@@ -215,6 +215,21 @@ func TestParseErrors(t *testing.T) {
 				t.Errorf("error %q\ndoes not contain %q", err, tt.wantMsg)
 			}
 		})
+	}
+}
+
+// Sampling parameters are not part of a scenario: current models accept
+// only their defaults, and a probe must look like an ordinary request.
+func TestTemperatureIsNotAScenarioField(t *testing.T) {
+	yaml := strings.Replace(valid, "input_tokens: 200}", "input_tokens: 200, temperature: 0}", 1)
+	if _, err := Parse([]byte(yaml)); err == nil || !strings.Contains(err.Error(), "field temperature not found") {
+		t.Errorf("got %v, want temperature rejected as an unknown field", err)
+	}
+}
+
+func TestOnlyStandardV2Ships(t *testing.T) {
+	if names := Names(); len(names) != 1 || names[0] != "standard-v2" {
+		t.Errorf("got %v, want only standard-v2: standard-v1 sent temperature, which current models reject", names)
 	}
 }
 

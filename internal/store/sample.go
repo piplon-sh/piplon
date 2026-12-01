@@ -12,7 +12,7 @@ const (
 // TokensPerSecond is the generation speed after the first token:
 // (OutputTokens - 1) / (Total - TTFT). ok is false when no first token
 // arrived, the reply has fewer than 10 tokens, or generation took under
-// 50 ms. standard-v1 answers one word per turn, so it rarely yields a value.
+// 50 ms. standard-v2 answers one word per turn, so it rarely yields a value.
 func (s Sample) TokensPerSecond() (tps float64, ok bool) {
 	gen := s.Total - s.TTFT
 	if s.TTFT <= 0 || s.OutputTokens < minThroughputTokens || gen < minGeneration {

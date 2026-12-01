@@ -101,7 +101,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) er
 		return fmt.Errorf("%s is not set", *keyEnv)
 	}
 
-	s, err := scenario.Load("standard-v1")
+	s, err := scenario.Load("standard-v2")
 	if err != nil {
 		return err
 	}

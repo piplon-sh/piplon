@@ -1,7 +1,7 @@
 // Package scenario loads the versioned request scenarios shipped in
 // scenarios/*.yaml into a typed Scenario.
 //
-// Load(name) reads an embedded scenario such as "standard-v1"; Parse reads
+// Load(name) reads an embedded scenario such as "standard-v2"; Parse reads
 // bytes; Names lists what ships. A Scenario is validated on load and its
 // padding is generated once, so every probe sends byte-identical content.
 //

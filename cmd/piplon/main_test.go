@@ -50,17 +50,17 @@ func TestScenarioShowDefault(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("output is not valid YAML: %v", err)
 	}
-	if got["name"] != "standard" || got["version"] != 1 {
-		t.Errorf("got name=%v version=%v, want standard / 1", got["name"], got["version"])
+	if got["name"] != "standard" || got["version"] != 2 {
+		t.Errorf("got name=%v version=%v, want standard / 2", got["name"], got["version"])
 	}
 }
 
 func TestScenarioShowRoundTrip(t *testing.T) {
-	out, err := execute(t, "scenario", "show", "standard-v1")
+	out, err := execute(t, "scenario", "show", "standard-v2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := scenarios.FS.ReadFile("standard-v1.yaml")
+	raw, err := scenarios.FS.ReadFile("standard-v2.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestScenarioShowUnknown(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error for an unknown scenario")
 	}
-	if !strings.Contains(err.Error(), "standard-v1") {
+	if !strings.Contains(err.Error(), "standard-v2") {
 		t.Errorf("error %q should list the available scenarios", err)
 	}
 }

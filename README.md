@@ -42,7 +42,7 @@ It learns a baseline per hour and weekday, opens and closes incidents, and tells
 ```
 $ piplon run
 
-piplon 0.1.0 · standard-v1 · 2 targets · every 1m · 0.0527 of 5.00 USD today
+piplon 0.1.0 · standard-v2 · 2 targets · every 1m · 0.0527 of 5.00 USD today
 
 TARGET                 STATE   TTFT p50  ERR 1h  CACHE  LAST      NOTE
 anthropic-direct       ok      1240 ms   0.0 %   hit    3 s ago
@@ -67,7 +67,7 @@ Container images and a Helm chart follow the first release.
 
 ```yaml
 # piplon.yaml
-scenario: standard-v1
+scenario: standard-v2
 interval: 5m           # default for every target; 10s to 1h, your call
 budget:
   daily_usd: 5.00      # circuit breaker: probing stops when reached
@@ -105,14 +105,14 @@ piplon agent --join        # put your city on the public map (opt-in, aggregates
 
 ## What it costs
 
-Probes are real requests, so they cost tokens. With `standard-v1` (about 2 000 input tokens per turn, 3 turns), one target costs roughly **0.60 to 26 USD per day**, depending on the model and the interval:
+Probes are real requests, so they cost tokens. With `standard-v2` (about 2 000 input tokens per turn, 3 turns), one target costs roughly **0.60 to 26 USD per day**, depending on the model and the interval:
 
 | Model | every 15 min | every 5 min (default) | every 60 s |
 |---|---|---|---|
 | Haiku 4.5 | 0.60 | 1.75 | 8.60 |
 | Sonnet 4.5 | 0.85 – 1.75 | 2.60 – 5.20 | 3.50 – 26 |
 
-USD per target per day, at list prices. For Sonnet 4.5, the low end is with the prompt cache hit on turns 2 and 3 (and on turn 1 at 60 s, while the cache is still warm); the high end is without caching, for example through a gateway that drops cache markers. Haiku 4.5 only caches prompts of 4 096 tokens or more, so it never caches `standard-v1` and has a single figure.
+USD per target per day, at list prices. For Sonnet 4.5, the low end is with the prompt cache hit on turns 2 and 3 (and on turn 1 at 60 s, while the cache is still warm); the high end is without caching, for example through a gateway that drops cache markers. Haiku 4.5 only caches prompts of 4 096 tokens or more, so it never caches `standard-v2` and has a single figure.
 
 To watch availability and latency, probe a Haiku-class model: it measures the same path for a fraction of the cost. To watch prompt caching, probe a model whose minimum cacheable prompt fits the scenario, such as Sonnet 4.5; a target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
 

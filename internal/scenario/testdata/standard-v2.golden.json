@@ -1,8 +1,7 @@
 {
-  "scenario": "standard-v1",
+  "scenario": "standard-v2",
   "limits": {
     "max_output_tokens": 20,
-    "temperature": 0,
     "stream": true,
     "input_tokens": 2000
   },

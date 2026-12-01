@@ -34,7 +34,6 @@ type openaiRequest struct {
 	Tools           []openaiTool    `json:"tools,omitempty"`
 	MaxTokens       int             `json:"max_tokens"`
 	ReasoningEffort string          `json:"reasoning_effort,omitempty"`
-	Temperature     float64         `json:"temperature"`
 	Stream          bool            `json:"stream"`
 	StreamOptions   streamOptions   `json:"stream_options"`
 }
@@ -121,7 +120,6 @@ func (o *OpenAI) request(s *scenario.Scenario, msgs []openaiMessage) openaiReque
 		Tools:           tools,
 		MaxTokens:       maxOutput(o.MaxOutputTokens, s),
 		ReasoningEffort: o.ReasoningEffort,
-		Temperature:     s.Limits.Temperature,
 		Stream:          true,
 		StreamOptions:   streamOptions{IncludeUsage: true},
 	}

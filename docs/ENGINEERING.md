@@ -24,7 +24,7 @@ Change these with an ADR in `docs/adr/`, not in a PR comment.
 
 - **Go, one static binary, no cgo.** Installable with brew, curl, a container image, or `go install`.
 - **SQLite embedded** for a single node. The `store` interface is the only thing the rest of the code sees.
-- **The scenario is data.** `scenarios/standard-v1.yaml` defines the conversation, tools and expected shape. Adapters translate it to each provider's wire format. The scenario version is stored with every sample.
+- **The scenario is data.** `scenarios/standard-v2.yaml` defines the conversation, tools and expected shape. Adapters translate it to each provider's wire format. The scenario version is stored with every sample.
 - **Keys never leave the host.** Read from env or files, held in memory per request, never logged, never stored, never pushed.
 - **Everything that costs is configurable.** Interval is global with a per-target override, scenario is selectable, concurrency and timeouts are explicit.
 - **Budget cap on by default.** `budget.daily_usd` defaults to 5.00. Reaching it stops probing and is reported as its own state, not as an outage.
