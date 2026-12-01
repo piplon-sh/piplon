@@ -300,3 +300,38 @@ func TestRunStartsWithBedrockCredentials(t *testing.T) {
 		t.Fatalf("run refused a bedrock target with credentials: %v", err)
 	}
 }
+
+func TestRunWarnsAboutAGatewayWithoutCacheMarkers(t *testing.T) {
+	url, _ := fakeAnthropic(t)
+	t.Setenv("PIPLON_TEST_KEY", "sk-test-key")
+	dir := t.TempDir()
+	cfg := fmt.Sprintf(`interval: 10s
+jitter: 0s
+timeout: 5s
+targets:
+  - name: direct
+    format: anthropic
+    url: %s
+    model: m
+    key: ${PIPLON_TEST_KEY}
+  - name: gw
+    format: openai
+    url: http://127.0.0.1:1/v1
+    model: m
+    compare_with: direct
+store: {path: %s}
+`, url, filepath.Join(dir, "piplon.db")) // the gateway is never reached: only start-up matters
+	path := filepath.Join(dir, "piplon.yaml")
+	if err := os.WriteFile(path, []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	logs := &syncBuffer{}
+	stop := startRun(t, path, logs)
+	waitFor(t, "the end of start-up", func() bool { return strings.Contains(logs.String(), "piplon running") })
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(logs.String(), `"level":"WARN"`) || !strings.Contains(logs.String(), "target gw: compared with direct") {
+		t.Errorf("logs: %s", logs.String())
+	}
+}

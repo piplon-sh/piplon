@@ -33,7 +33,15 @@
 // A target may set max_output_tokens (1..4096) to replace the scenario's
 // output limit, and, with format openai, reasoning_effort (none, minimal,
 // low, medium, high), sent as is: a reasoning model spends its reasoning in
-// its output tokens and would otherwise have none left to answer with.
+// its output tokens and would otherwise have none left to answer with. Also
+// with format openai only, cache_markers: true marks the system prompt and
+// the first user turn for prompt caching, for a gateway in front of a
+// provider that caches only what is marked.
+//
+// Warnings lists what is valid but likely a mistake, for piplon run to log
+// at start: an openai target compared with an anthropic or bedrock target,
+// which always marks its prompt, without cache_markers of its own, whose
+// cache misses would then be blamed on the gateway.
 //
 // A bedrock target takes no key: its AWS credentials come from the default
 // chain (environment, shared config and credentials files, SSO, web identity,

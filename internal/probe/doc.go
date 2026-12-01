@@ -29,9 +29,16 @@
 //
 // OpenAI is the adapter for OpenAI-compatible Chat Completions endpoints
 // (OpenAI, OpenRouter, Groq, Together, LiteLLM, vLLM, Ollama's OpenAI API).
-// It follows the same turn and stopping rules. Caching there is automatic, so
-// it sends no cache markers; prompt_tokens_details.cached_tokens becomes
-// CacheReadTokens and is subtracted from InputTokens. It asks for a final usage
+// It follows the same turn and stopping rules. Caching is automatic on OpenAI
+// itself, so by default it sends no cache markers and the request is the
+// plain one. With CacheMarkers, for a gateway in front of a provider that
+// caches only what is marked, the system prompt and the first user turn go
+// as one text part each, marked cache_control ephemeral, where the anthropic
+// adapter puts its markers; every other message stays a string.
+// prompt_tokens_details.cached_tokens becomes CacheReadTokens and
+// prompt_tokens_details.cache_write_tokens, which a gateway such as
+// OpenRouter reports, CacheWriteTokens; both are subtracted from InputTokens,
+// since prompt_tokens includes them. It asks for a final usage
 // chunk with stream_options.include_usage, sends no Authorization header when
 // the key is empty, and treats a stream without data: [DONE] as cut. A
 // finish_reason of "content_filter" is recorded as "refused", followed by the

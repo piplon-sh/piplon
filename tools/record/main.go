@@ -27,6 +27,13 @@
 //
 //	go run ./tools/record --format groq --model openai/gpt-oss-20b --reasoning-effort low --max-output-tokens 200
 //
+// --cache-markers sets what cache_markers: true sets, to record a gateway in
+// front of a provider that caches only what is marked:
+//
+//	OPENROUTER_API_KEY=... go run ./tools/record --format openai --url https://openrouter.ai/api/v1 \
+//	  --key-env OPENROUTER_API_KEY --model anthropic/claude-haiku-5.5 --cache-markers \
+//	  --out internal/probe/testdata/openrouter/recorded
+//
 // With --save-error FILE, turn 1 is expected to get an HTTP error, such as a
 // 404 for a model that does not exist or a 401 for a wrong key, and its body
 // is saved as FILE next to the recorded/ directory instead of the turns.
@@ -85,6 +92,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) er
 	debug := fs.Bool("debug", false, "on failure, print the failed turn's raw answer (body only, ids scrubbed) to stderr")
 	maxOut := fs.Int("max-output-tokens", 0, "replace the scenario's output limit, as max_output_tokens does (1..4096)")
 	effort := fs.String("reasoning-effort", "", "send reasoning_effort, as the target option does (openai and groq only)")
+	markers := fs.Bool("cache-markers", false, "mark the prompt for caching, as cache_markers: true does (openai only), for a gateway")
 	region := fs.String("region", "", "AWS region, required for bedrock")
 	profile := fs.String("profile", "", "shared AWS config profile for bedrock (default: the default credential chain)")
 	saveError := fs.String("save-error", "", "expect an HTTP error on turn 1 and save its body as this file, next to the output directory")
@@ -103,6 +111,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) er
 		return fmt.Errorf("--max-output-tokens %d is outside 1..4096", *maxOut)
 	case *effort != "" && *format != "openai" && *format != "groq":
 		return errors.New("--reasoning-effort is only sent by the openai adapter")
+	case *markers && *format != "openai":
+		return errors.New("--cache-markers is only sent by the openai adapter, with --format openai")
 	case *format == "bedrock" && *region == "":
 		return errors.New("--region is required for bedrock")
 	case *format != "bedrock" && (*region != "" || *profile != ""):
@@ -149,7 +159,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) er
 			p = &probe.Anthropic{URL: *url, Model: *model, Key: config.Secret(key), Client: client, MaxOutputTokens: *maxOut}
 		} else {
 			p = &probe.OpenAI{URL: *url, Model: *model, Key: config.Secret(key), Client: client,
-				MaxOutputTokens: *maxOut, ReasoningEffort: *effort}
+				MaxOutputTokens: *maxOut, ReasoningEffort: *effort, CacheMarkers: *markers}
 		}
 	}
 	res := p.Probe(ctx, s)
@@ -266,7 +276,7 @@ func showBody(w io.Writer, i int, bodies [][]byte, sec secrets, binary bool) err
 }
 
 // ids matches provider-generated identifiers; the prefix is kept.
-var ids = regexp.MustCompile(`\b(msg_|toolu_|chatcmpl-|call_|fp_|req_)[A-Za-z0-9_-]+`)
+var ids = regexp.MustCompile(`\b(msg_|toolu_|chatcmpl-|call_|fp_|req_|gen-)[A-Za-z0-9_-]+`)
 
 // AWS error messages quote ARNs: the account ID, and for the caller the
 // role, user or session name, which may be a person's email.
