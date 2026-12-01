@@ -346,7 +346,7 @@ func TestBedrockSigningFailureSendsNothing(t *testing.T) {
 	if len(res.Turns) != 1 || len(f.bodies) != 0 {
 		t.Fatalf("got %d turns and %d requests, want 1 and none", len(res.Turns), len(f.bodies))
 	}
-	if turn := res.Turns[0]; turn.Error != "sign request: no AWS credentials found" || turn.HTTPStatus != 0 {
+	if turn := res.Turns[0]; turn.Error != "sign request: no AWS credentials found" || turn.HTTPStatus != 0 || !turn.SigningFailed() {
 		t.Errorf("got %+v", turn)
 	}
 
