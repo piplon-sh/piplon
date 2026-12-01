@@ -150,3 +150,38 @@ func TestRunRejectsBadComparisons(t *testing.T) {
 		})
 	}
 }
+
+// A probe that is not sent gives its reservation back: cancelled during the
+// jitter delay (before reserving) or while waiting for a slot (after).
+func TestUnsentProbeKeepsNoReservation(t *testing.T) {
+	t.Run("cancelled during jitter", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			r := &recorder{}
+			p := &fakeProber{took: time.Second}
+			s := newScheduler(t, r, pair(p, p)...)
+			s.Jitter = time.Minute
+			runFor(t, s, 0) // cancelled at once, inside the jitter delay
+			if p.calls.Load() != 0 || s.Budget.Spent() != 0 {
+				t.Errorf("%d probes sent, %v USD spent; want none and 0", p.calls.Load(), s.Budget.Spent())
+			}
+		})
+	})
+	t.Run("cancelled waiting for a slot", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			r := &recorder{}
+			// One slot: d takes it and runs until cancelled, g waits for it.
+			// d cancelled reports no tokens with its error, so costs 0.
+			d, g := &fakeProber{took: time.Hour}, &fakeProber{took: time.Second}
+			s := newScheduler(t, r, pair(d, g)...)
+			s.Concurrency, s.Timeout = 1, 2*time.Hour
+			runFor(t, s, 10*time.Second)
+			if g.calls.Load() != 0 {
+				t.Fatalf("g was sent, want it still waiting for the slot")
+			}
+			if got := s.Budget.Spent(); got != 0 {
+				t.Errorf("spent %v USD after shutdown, want 0: g's reservation of %v must be released",
+					got, estimate(config.DefaultPrice, loadScenario(t), 0))
+			}
+		})
+	})
+}
