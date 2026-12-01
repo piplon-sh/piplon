@@ -43,8 +43,8 @@ check both against real bytes.
 
 ## Recorded answers
 
-`recorded/turnN.eventstream` are real ConverseStream answers to `standard-v1`,
-saved byte for byte by a development tool that is not part of the piplon
+`recorded/turnN.eventstream` are real ConverseStream answers of
+`eu.anthropic.claude-sonnet-4-6` to `standard-v2` (eu-west-1), saved byte for byte by a development tool that is not part of the piplon
 binary. Response headers are never saved. A frame cannot be scrubbed without
 breaking its checksums, so the tool writes nothing if one holds a provider id
 or an ARN, or if any body contains the AWS credentials it signed with. Error
@@ -57,9 +57,27 @@ from `--profile`. The identity needs `bedrock:InvokeModel` and
 inference profile, and the account needs access to the model in the region.
 One recording costs one real probe, a few cents.
 
+What the recording shows, and the adapter relies on:
+
+- Every frame has three string headers, `:event-type`, `:content-type`
+  (`application/json`) and `:message-type` (`event`), as in the synthetic
+  fixtures. A text answer has no `contentBlockStart`: `messageStart`, one
+  `contentBlockDelta` per piece of text, `contentBlockStop`, `messageStop`,
+  then `metadata`.
+- Every payload carries `p`, padding of variable length (`abc…`), which the
+  adapter ignores.
+- Turn 1 writes 1 870 tokens to the cache and turns 2 and 3 read them;
+  `inputTokens` (3, 21, 39) leaves them out, as `totalTokens` confirms
+  (1 879 = 3 + 6 + 1 870). `usage` also has `cacheReadInputTokenCount` and
+  `cacheWriteInputTokenCount`, copies of the fields the adapter reads, and on
+  a write `cacheDetails`, the write broken down by TTL
+  (`[{"inputTokens":1870,"ttl":"5m"}]`), not an input count.
+- `metrics.latencyMs` (625 to 765 ms) is Bedrock's own figure; piplon measures
+  TTFT and total itself and does not read it.
+
 ```sh
 R=eu-west-1 P=piplon-probe
-M=eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+M=eu.anthropic.claude-sonnet-4-6
 
 # Three turns: a cache write, then two cache reads.
 go run ./tools/record --format bedrock --region $R --profile $P --model $M

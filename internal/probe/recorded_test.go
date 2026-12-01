@@ -42,8 +42,9 @@ func checkRecorded(t *testing.T, res Result, want int) {
 		if turn.InputTokens+turn.CacheReadTokens+turn.CacheWriteTokens == 0 || turn.OutputTokens == 0 {
 			t.Errorf("turn %d: no usage parsed from the recording: %+v", i+1, turn)
 		}
-		t.Logf("turn %d: expect_ok=%v in=%d out=%d cache_read=%d cache_write=%d",
-			i+1, turn.ExpectOK, turn.InputTokens, turn.OutputTokens, turn.CacheReadTokens, turn.CacheWriteTokens)
+		// TTFT and total measure the local replay server, not the provider.
+		t.Logf("turn %d: expect_ok=%v in=%d out=%d cache_read=%d cache_write=%d ttft=%v total=%v",
+			i+1, turn.ExpectOK, turn.InputTokens, turn.OutputTokens, turn.CacheReadTokens, turn.CacheWriteTokens, turn.TTFT, turn.Total)
 	}
 }
 
