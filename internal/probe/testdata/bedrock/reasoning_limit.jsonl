@@ -1,0 +1,5 @@
+{"event":"messageStart","payload":{"p":"abcdefghijkl","role":"assistant"}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"reasoningContent":{"text":"The user wants a single word."}},"p":"ab"}}
+{"event":"contentBlockStop","payload":{"contentBlockIndex":0,"p":"ab"}}
+{"event":"messageStop","payload":{"p":"abcdef","stopReason":"max_tokens"}}
+{"event":"metadata","payload":{"metrics":{"latencyMs":311},"p":"abc","usage":{"inputTokens":2013,"outputTokens":20,"totalTokens":2033}}}

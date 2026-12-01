@@ -1,0 +1,5 @@
+{"event":"messageStart","payload":{"p":"abcdefghijkl","role":"assistant"}}
+{"event":"contentBlockDelta","payload":{"contentBlockIndex":0,"delta":{"text":"Sorry, the model cannot answer this question."},"p":"ab"}}
+{"event":"contentBlockStop","payload":{"contentBlockIndex":0,"p":"ab"}}
+{"event":"messageStop","payload":{"p":"abcdef","stopReason":"guardrail_intervened"}}
+{"event":"metadata","payload":{"metrics":{"latencyMs":205},"p":"abc","usage":{"inputTokens":2013,"outputTokens":0,"totalTokens":2013}}}

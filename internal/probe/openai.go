@@ -138,7 +138,7 @@ func (o *OpenAI) turn(ctx context.Context, s *scenario.Scenario, msgs []openaiMe
 	if o.Key != "" {
 		header.Set("Authorization", "Bearer "+o.Key.Reveal())
 	}
-	resp, wrote, err := post(ctx, o.Client, strings.TrimRight(o.URL, "/")+"/chat/completions", header, body, turn.Start)
+	resp, wrote, err := post(ctx, o.Client, strings.TrimRight(o.URL, "/")+"/chat/completions", header, body, turn.Start, nil)
 	if err != nil {
 		turn.Total = time.Since(turn.Start)
 		turn.Error = transportError(ctx, err)

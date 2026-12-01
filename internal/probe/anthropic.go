@@ -135,7 +135,7 @@ func (a *Anthropic) turn(ctx context.Context, s *scenario.Scenario, msgs []anthr
 	header := http.Header{}
 	header.Set("X-Api-Key", a.Key.Reveal())
 	header.Set("Anthropic-Version", anthropicVersion)
-	resp, wrote, err := post(ctx, a.Client, strings.TrimRight(a.URL, "/")+"/v1/messages", header, body, turn.Start)
+	resp, wrote, err := post(ctx, a.Client, strings.TrimRight(a.URL, "/")+"/v1/messages", header, body, turn.Start, nil)
 	if err != nil {
 		turn.Total = time.Since(turn.Start)
 		turn.Error = transportError(ctx, err)
