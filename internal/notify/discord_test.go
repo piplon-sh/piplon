@@ -27,6 +27,8 @@ func TestDiscordMessages(t *testing.T) {
 		{"discord_updated_slow.golden.json", store.Notification{Event: store.EventUpdated, Incident: slow}},
 		{"discord_resolved.golden.json", store.Notification{Event: store.EventClosed, Incident: resolved}},
 		{"discord_closed_without_resolution.golden.json", store.Notification{Event: store.EventClosed, Incident: removed}},
+		{"discord_gateway_cache_miss.golden.json", store.Notification{Event: store.EventOpened, Incident: gatewayCacheMiss()}},
+		{"discord_gateway_down_with_direct.golden.json", store.Notification{Event: store.EventOpened, Incident: gatewayDownWithDirect()}},
 	} {
 		t.Run(tt.file, func(t *testing.T) {
 			srv, body := capture(t, http.StatusNoContent)

@@ -47,6 +47,24 @@
 // a reasoning model out of output tokens (set reasoning_effort or
 // max_output_tokens), or a slower than usual or no longer cached path.
 //
+// Compare refines the verdict of a target compared with a direct one
+// (compare_with), with the direct target's probe of the same cycle, which
+// Observe gets as Outcome.Peer and judges as the direct target's own Observe
+// did. No new state: the state stays what the gateway's users get, and the
+// cause says which hop is at fault. A gateway that fails hard fails alone, or
+// with the direct path, whose cause and open incident it cites; a slow
+// gateway adds so many milliseconds over the direct path (and usually so
+// many, from both baselines), or the direct path is slow too; a gateway that
+// misses a cache the direct path missed too points at the provider. One
+// exception to the 24 h rule: a cache the direct path read and the gateway
+// did not, in the same cycle, makes the gateway cache_miss at once, with no
+// baseline, since the cycle is its own reference.
+//
+// SummarizePair sums up the cycles a gateway and its direct target shared
+// over a window: how many, the median TTFT overhead of the gateway over the
+// cycles both answered in full, the cycles only one side failed, and, on
+// each side, the cycles whose cache was known and read.
+//
 // Status applies hysteresis. The first probe's verdict sets State at once, so
 // a bad key shows as down after one probe; after that, State changes only
 // after Confirm (3) probes in a row agree on the new one, to open as well as

@@ -16,6 +16,20 @@ func incident() store.Incident {
 		Detail: "turn 1: http 401: authentication_error: invalid x-api-key", Opened: opened, Updated: opened}
 }
 
+// Incidents of a gateway compared with anthropic-direct (compare_with): the
+// cause says which hop is at fault.
+func gatewayCacheMiss() store.Incident {
+	return store.Incident{ID: 14, Target: "anthropic-via-gateway", Scenario: "standard-v2", State: "cache_miss",
+		Cause:  "the gateway drops the prompt-cache markers or rewrites the prompt: anthropic-direct read the cache in the same cycle",
+		Detail: "cache not read, anthropic-direct read it in the same cycle", Opened: opened, Updated: opened}
+}
+
+func gatewayDownWithDirect() store.Incident {
+	return store.Incident{ID: 15, Target: "anthropic-via-gateway", Scenario: "standard-v2", State: "down",
+		Cause:  "the provider fails on the direct path too (anthropic-direct, incident #12): the provider is overloaded",
+		Detail: "turn 1: http 529: overloaded_error: Overloaded", Opened: opened, Updated: opened}
+}
+
 func TestText(t *testing.T) {
 	updated := incident()
 	updated.State, updated.Cause, updated.Detail = "errors", "the provider is overloaded", "turn 2: http 529: overloaded_error: Overloaded"

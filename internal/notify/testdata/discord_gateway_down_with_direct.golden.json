@@ -1,0 +1,26 @@
+{
+  "embeds": [
+    {
+      "title": "🔴 anthropic-via-gateway is down",
+      "color": 14239759,
+      "fields": [
+        {
+          "name": "Cause",
+          "value": "the provider fails on the direct path too (anthropic-direct, incident #12): the provider is overloaded",
+          "inline": false
+        },
+        {
+          "name": "Measured",
+          "value": "`turn 1: http 529: overloaded_error: Overloaded`",
+          "inline": false
+        }
+      ],
+      "footer": {
+        "text": "#15 · standard-v2 · since 2026-11-03 09:02 UTC"
+      }
+    }
+  ],
+  "allowed_mentions": {
+    "parse": []
+  }
+}

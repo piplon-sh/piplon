@@ -82,7 +82,15 @@ func (a *Analyzer) Observe(ctx context.Context, o probe.Outcome) (Status, error)
 		err = t.learn(ctx, a, o)
 	}
 	base, learned := t.baseline.At(o.Start)
-	t.status.observe(Classify(o, base, learned, a.cacheFrom), o.Start)
+	v := Classify(o, base, learned, a.cacheFrom)
+	if o.Peer != nil {
+		usual := time.Duration(0)
+		if learned {
+			usual = base.TTFT50
+		}
+		v = Compare(v, o.Turns, usual, a.peer(*o.Peer))
+	}
+	t.status.observe(v, o.Start)
 	return t.status, errors.Join(err, t.track(ctx, a, o))
 }
 
@@ -191,6 +199,32 @@ func (a *Analyzer) Restore(ctx context.Context, targets []string, now time.Time)
 		return closed, fmt.Errorf("analyze: %w", err)
 	}
 	return closed, nil
+}
+
+// peer judges the direct target's probe of the same cycle, o, as its own
+// Observe did: the scheduler reports it first, so its baseline and incident
+// are up to date. A gateway's lock is held while the direct target's is
+// taken; a direct target never takes another's, so this cannot deadlock.
+func (a *Analyzer) peer(o probe.Outcome) Peer {
+	a.mu.Lock()
+	d := a.targets[o.Target]
+	a.mu.Unlock()
+	p := Peer{Target: o.Target, TTFT: TTFT(o.Turns)}
+	if d == nil {
+		p.Verdict = Classify(o, Stats{}, false, a.cacheFrom)
+		return p
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	base, learned := d.baseline.At(o.Start)
+	p.Verdict = Classify(o, base, learned, a.cacheFrom)
+	if learned {
+		p.Usual = base.TTFT50
+	}
+	if d.incident != nil {
+		p.Incident = d.incident.ID
+	}
+	return p
 }
 
 // Confirming reports whether target's latest probe failed hard and still

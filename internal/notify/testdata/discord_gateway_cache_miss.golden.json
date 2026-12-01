@@ -1,0 +1,26 @@
+{
+  "embeds": [
+    {
+      "title": "🟠 anthropic-via-gateway is cache\\_miss",
+      "color": 14256911,
+      "fields": [
+        {
+          "name": "Cause",
+          "value": "the gateway drops the prompt-cache markers or rewrites the prompt: anthropic-direct read the cache in the same cycle",
+          "inline": false
+        },
+        {
+          "name": "Measured",
+          "value": "`cache not read, anthropic-direct read it in the same cycle`",
+          "inline": false
+        }
+      ],
+      "footer": {
+        "text": "#14 · standard-v2 · since 2026-11-03 09:02 UTC"
+      }
+    }
+  ],
+  "allowed_mentions": {
+    "parse": []
+  }
+}
