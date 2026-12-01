@@ -20,7 +20,7 @@
 
 ---
 
-> **Status: pre-alpha.** Nothing is released yet. Watch the repo or follow [@piplon_sh](https://x.com/piplon_sh) for the first release.
+> **Status: pre-alpha, v0.1.0.** The config and the outputs may still change between minor versions. Watch the repo or follow [@piplon_sh](https://x.com/piplon_sh) for the next release.
 
 ## The problem
 
@@ -54,11 +54,46 @@ The first probe sets STATE, so a bad key shows as `down` at once; after that STA
 
 ## Install
 
+With Homebrew, on macOS or Linux:
+
+```sh
+brew install piplon-sh/tap/piplon
+```
+
+Naming the formula in full is what makes Homebrew trust it: `brew install piplon` alone needs `brew trust --formula piplon-sh/tap/piplon` first. On macOS, Homebrew also wants up-to-date Command Line Tools; if it says they are too outdated, update them from Software Update.
+
+As a container image, for linux/amd64 and linux/arm64:
+
+```sh
+docker pull ghcr.io/piplon-sh/piplon:0.1.0
+```
+
+As a binary for Linux or macOS, amd64 or arm64, from the [releases page](https://github.com/piplon-sh/piplon/releases). Each archive can be checked against the release's signed checksums, with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/); here for macOS on Apple silicon:
+
+```sh
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/piplon_0.1.0_darwin_arm64.tar.gz
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/checksums.txt
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/checksums.txt.sig
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/checksums.txt.pem
+cosign verify-blob \
+  --certificate-identity-regexp '^https://github\.com/piplon-sh/piplon/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --signature checksums.txt.sig --certificate checksums.txt.pem checksums.txt
+shasum -a 256 --ignore-missing -c checksums.txt   # Linux: sha256sum --ignore-missing -c checksums.txt
+tar xzf piplon_0.1.0_darwin_arm64.tar.gz piplon && ./piplon version
+```
+
+An archive downloaded with a browser is quarantined by macOS, which then refuses to run `piplon`: the binary is not notarized by Apple. After checking it as above, lift the quarantine with `xattr -d com.apple.quarantine piplon`. `curl` and Homebrew do not set it.
+
+The container images are not signed: [SECURITY.md](SECURITY.md) says what the signature covers.
+
+From source, with Go 1.26 or later:
+
 ```sh
 go install github.com/piplon-sh/piplon/cmd/piplon@latest
 ```
 
-It needs Go 1.26 or later. Release binaries, a Homebrew tap and container images come with the first release: see [Planned](#planned). To run piplon as a service, with systemd, Docker or Kubernetes, see [docs/RUNNING.md](docs/RUNNING.md).
+Then write a config with `piplon init`: see the [Quick start](#quick-start). To run piplon as a service, with systemd, Docker or Kubernetes, see [docs/RUNNING.md](docs/RUNNING.md).
 
 ## Quick start
 
@@ -68,7 +103,7 @@ piplon check   # probe each target once
 piplon run     # probe on a schedule
 ```
 
-`piplon init` writes a target for each key it finds: `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (compared with the Anthropic target when both are set) and, for Bedrock, AWS credentials with an EU `AWS_REGION`. The file names the variables, never their values, and an existing file is never overwritten: [docs/CONFIG.md](docs/CONFIG.md#start-with-piplon-init) says what it writes.
+`piplon init` writes a target for each key it finds: `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (compared with the Anthropic target when both are set) and, for Bedrock, AWS credentials with an EU `AWS_REGION`. The file names the variables, never their values, and an existing file is never overwritten: [docs/CONFIG.md](docs/CONFIG.md#start-with-piplon-init) says what it writes. With the container image, write `piplon.yaml` where piplon is installed, or by hand, and mount it as [docs/RUNNING.md](docs/RUNNING.md#docker) shows.
 
 A fuller config, with a gateway of your own, is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets. Every field, its default and its limits are in [docs/CONFIG.md](docs/CONFIG.md).
 
@@ -166,7 +201,8 @@ If your stack is not in that list and it can read Prometheus, JSON or a webhook,
 
 None of this exists yet; it is the plan, in [docs/ROADMAP.md](docs/ROADMAP.md), and may change.
 
-- **Release binaries, a Homebrew tap and container images** with the first release, v0.1.0; a Helm chart after it.
+- **Windows binaries**, once piplon is tested on Windows, before v0.3.
+- **A Helm chart**.
 - **More notification channels**: email and PagerDuty.
 - **More providers**: Google Gemini ([#66](https://github.com/piplon-sh/piplon/issues/66)).
 - **OpenTelemetry export** (OTLP) and a Grafana dashboard, in v0.3.
