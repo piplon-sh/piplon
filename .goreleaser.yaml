@@ -11,11 +11,9 @@ builds:
     main: ./cmd/piplon
     binary: piplon
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin, windows]
+    # Windows waits until it is tested: docs/ROADMAP.md.
+    goos: [linux, darwin]
     goarch: [amd64, arm64]
-    ignore:
-      - goos: windows
-        goarch: arm64
     ldflags:
       - -s -w
       - -X github.com/piplon-sh/piplon/internal/version.Version={{.Version}}
@@ -26,9 +24,6 @@ builds:
 archives:
   - formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    format_overrides:
-      - goos: windows
-        formats: [zip]
     files: [LICENSE, README.md, scenarios/*]
 
 checksum:
@@ -55,14 +50,22 @@ changelog:
       order: 1
     - title: Other
       order: 999
+  # Matched against the commit subject. Release notes list what changed
+  # for users: features and fixes; chores, docs, tests and CI, with or
+  # without a scope, are left out.
   filters:
-    exclude: ["^chore\\(deps\\)", "^docs:", "^test:", "^ci:"]
+    exclude:
+      - '(?i)^(chore|docs|test|ci)\b'
+      - '^Initial commit$'
 
 release:
   github:
     owner: piplon-sh
     name: piplon
   draft: true
+  # A failed run is re-run on the same tag: replace its draft rather than
+  # add a second one.
+  replace_existing_draft: true
   prerelease: auto
 
 brews:
@@ -81,12 +84,16 @@ dockers:
     goarch: amd64
     dockerfile: Dockerfile
     use: buildx
-    build_flag_templates: ["--platform=linux/amd64"]
+    build_flag_templates:
+      - --platform=linux/amd64
+      - --label=org.opencontainers.image.source=https://github.com/piplon-sh/piplon
   - image_templates: ["ghcr.io/piplon-sh/piplon:{{ .Version }}-arm64"]
     goarch: arm64
     dockerfile: Dockerfile
     use: buildx
-    build_flag_templates: ["--platform=linux/arm64"]
+    build_flag_templates:
+      - --platform=linux/arm64
+      - --label=org.opencontainers.image.source=https://github.com/piplon-sh/piplon
 
 docker_manifests:
   - name_template: ghcr.io/piplon-sh/piplon:{{ .Version }}
