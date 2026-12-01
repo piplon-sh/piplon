@@ -37,6 +37,14 @@ const errRefused = "refused"
 // while the model was still reasoning, before any answer.
 const errReasoningLimit = "output limit reached while reasoning"
 
+// errSign starts the error of a turn that could not be signed, so nothing
+// was sent: "sign request: aws credentials: …".
+const errSign = "sign request"
+
+// SigningFailed reports whether the turn could not be signed, so it was
+// never sent: the host lacks usable credentials, the provider did nothing.
+func (t Turn) SigningFailed() bool { return strings.HasPrefix(t.Error, errSign+": ") }
+
 // ReasoningLimit reports whether the turn's output limit ran out while the
 // model was still reasoning: the target needs a lower reasoning effort or a
 // higher output limit, the provider is not failing.

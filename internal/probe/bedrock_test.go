@@ -106,6 +106,12 @@ func (f *fakeBedrock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(data)
 		return
 	}
+	if strings.HasSuffix(rep.fixture, ".eventstream") { // recorded frames, sent as they came
+		w.Header().Set("Content-Type", "application/vnd.amazon.eventstream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(data)
+		return
+	}
 	frames := encodeFixture(f.t, data)
 	rest := bytes.Join(frames[1:], nil)
 	if rep.cut {
@@ -346,7 +352,7 @@ func TestBedrockSigningFailureSendsNothing(t *testing.T) {
 	if len(res.Turns) != 1 || len(f.bodies) != 0 {
 		t.Fatalf("got %d turns and %d requests, want 1 and none", len(res.Turns), len(f.bodies))
 	}
-	if turn := res.Turns[0]; turn.Error != "sign request: no AWS credentials found" || turn.HTTPStatus != 0 {
+	if turn := res.Turns[0]; turn.Error != "sign request: no AWS credentials found" || turn.HTTPStatus != 0 || !turn.SigningFailed() {
 		t.Errorf("got %+v", turn)
 	}
 

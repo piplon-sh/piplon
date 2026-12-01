@@ -180,7 +180,7 @@ func (b *Bedrock) turn(ctx context.Context, s *scenario.Scenario, msgs []bedrock
 		turn.Total = time.Since(turn.Start)
 		turn.Error = transportError(ctx, err)
 		if signErr != nil {
-			turn.Error = "sign request: " + signErr.Error()
+			turn.Error = errSign + ": " + signErr.Error()
 		}
 		return turn, ""
 	}
