@@ -106,6 +106,12 @@ func (f *fakeBedrock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(data)
 		return
 	}
+	if strings.HasSuffix(rep.fixture, ".eventstream") { // recorded frames, sent as they came
+		w.Header().Set("Content-Type", "application/vnd.amazon.eventstream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(data)
+		return
+	}
 	frames := encodeFixture(f.t, data)
 	rest := bytes.Join(frames[1:], nil)
 	if rep.cut {
