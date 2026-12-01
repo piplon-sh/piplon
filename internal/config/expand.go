@@ -46,6 +46,7 @@ func expandAll(cfg *Config, lookup func(string) (string, bool)) []error {
 		field(scope, "url", &t.URL)
 		field(scope, "model", &t.Model)
 		field(scope, "region", &t.Region)
+		field(scope, "profile", &t.Profile)
 		// (*string)(&x) views a Secret as its underlying string, in place.
 		field(scope, "key", (*string)(&t.Key))
 	}

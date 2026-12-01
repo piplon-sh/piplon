@@ -33,12 +33,15 @@ type Budget struct {
 
 // Target is one provider/model/region/path to probe.
 type Target struct {
-	Name        string        `yaml:"name"`
-	Format      string        `yaml:"format"`
-	URL         string        `yaml:"url"`
-	Model       string        `yaml:"model"`
-	Key         Secret        `yaml:"key"`
-	Region      string        `yaml:"region"`
+	Name   string `yaml:"name"`
+	Format string `yaml:"format"`
+	URL    string `yaml:"url"`
+	Model  string `yaml:"model"`
+	Key    Secret `yaml:"key"`
+	Region string `yaml:"region"`
+	// Profile names a profile of the shared AWS config for a bedrock target;
+	// empty uses the default credential chain.
+	Profile     string        `yaml:"profile"`
 	Interval    time.Duration `yaml:"interval"` // inherited from Config.Interval when unset
 	CompareWith string        `yaml:"compare_with"`
 	Price       *Price        `yaml:"price"` // never nil after Parse

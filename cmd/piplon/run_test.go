@@ -204,7 +204,7 @@ func TestRunSeedsTheBudgetFromToday(t *testing.T) {
 }
 
 func TestRunRejectsUnsupportedFormatsBeforeOpeningTheStore(t *testing.T) {
-	path, dbPath := writeConfig(t, "bedrock", "", 5)
+	path, dbPath := writeConfig(t, "google", "https://g", 5)
 	err := run(t.Context(), path, slog.New(slog.DiscardHandler), nil)
 	if !errors.Is(err, probe.ErrUnsupported) || !strings.Contains(err.Error(), "target fake") {
 		t.Fatalf("got %v, want ErrUnsupported naming the target", err)
@@ -257,5 +257,46 @@ func TestRunClosesIncidentsOfRemovedTargets(t *testing.T) {
 		if !strings.Contains(hook.String(), want) {
 			t.Errorf("webhook is missing %s: %s", want, hook.String())
 		}
+	}
+}
+
+// isolateAWS clears every source of the AWS credential chain: environment,
+// shared files, and the EC2 metadata service.
+func isolateAWS(t *testing.T) {
+	t.Helper()
+	for _, v := range []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE",
+		"AWS_DEFAULT_PROFILE", "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN", "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI",
+		"AWS_CONTAINER_CREDENTIALS_FULL_URI"} {
+		t.Setenv(v, "")
+	}
+	dir := t.TempDir()
+	t.Setenv("AWS_CONFIG_FILE", filepath.Join(dir, "config"))
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(dir, "credentials"))
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
+}
+
+func TestRunChecksAWSCredentialsBeforeOpeningTheStore(t *testing.T) {
+	isolateAWS(t)
+	path, dbPath := writeConfig(t, "bedrock", "", 5)
+	err := run(t.Context(), path, slog.New(slog.DiscardHandler), nil)
+	if err == nil || !strings.HasPrefix(err.Error(), "target fake: no AWS credentials from the default chain (set profile, AWS_PROFILE or AWS_ACCESS_KEY_ID): ") ||
+		strings.Contains(err.Error(), "\n") {
+		t.Fatalf("got %v, want one line naming the target", err)
+	}
+	if _, err := os.Stat(dbPath); !os.IsNotExist(err) {
+		t.Error("the store was created for a target that cannot sign")
+	}
+}
+
+func TestRunStartsWithBedrockCredentials(t *testing.T) {
+	isolateAWS(t)
+	t.Setenv("AWS_ACCESS_KEY_ID", "ENV-FIXTURE-KEY-ID")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "env-secret")
+	// The url points nowhere routable fast: only startup matters here.
+	path, _ := writeConfig(t, "bedrock", "http://127.0.0.1:1", 5)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	if err := run(ctx, path, slog.New(slog.DiscardHandler), nil); err != nil {
+		t.Fatalf("run refused a bedrock target with credentials: %v", err)
 	}
 }

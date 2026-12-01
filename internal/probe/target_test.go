@@ -10,24 +10,24 @@ import (
 )
 
 func TestForTarget(t *testing.T) {
-	a, err := ForTarget(config.Target{Name: "a", Format: "anthropic", URL: "https://a", Model: "m", Key: "k"})
+	a, err := ForTarget(t.Context(), config.Target{Name: "a", Format: "anthropic", URL: "https://a", Model: "m", Key: "k"})
 	if got, ok := a.(*Anthropic); err != nil || !ok || got.URL != "https://a" || got.Model != "m" || got.Key != "k" {
 		t.Errorf("anthropic: got %#v, %v", a, err)
 	}
-	o, err := ForTarget(config.Target{Name: "o", Format: "openai", URL: "https://o/v1", Model: "m", ReasoningEffort: "low", MaxOutputTokens: 200})
+	o, err := ForTarget(t.Context(), config.Target{Name: "o", Format: "openai", URL: "https://o/v1", Model: "m", ReasoningEffort: "low", MaxOutputTokens: 200})
 	if got, ok := o.(*OpenAI); err != nil || !ok || got.URL != "https://o/v1" || got.ReasoningEffort != "low" || got.MaxOutputTokens != 200 {
 		t.Errorf("openai: got %#v, %v", o, err)
 	}
-	a, _ = ForTarget(config.Target{Name: "a", Format: "anthropic", URL: "https://a", Model: "m", Key: "k", MaxOutputTokens: 300})
+	a, _ = ForTarget(t.Context(), config.Target{Name: "a", Format: "anthropic", URL: "https://a", Model: "m", Key: "k", MaxOutputTokens: 300})
 	if got := a.(*Anthropic); got.MaxOutputTokens != 300 {
 		t.Errorf("anthropic: max output %d, want 300", got.MaxOutputTokens)
 	}
-	l, err := ForTarget(config.Target{Name: "l", Format: "ollama", URL: config.OllamaURL, Model: "llama3.2"})
+	l, err := ForTarget(t.Context(), config.Target{Name: "l", Format: "ollama", URL: config.OllamaURL, Model: "llama3.2"})
 	if got, ok := l.(*OpenAI); err != nil || !ok || got.URL != config.OllamaURL || got.Key != "" {
 		t.Errorf("ollama: got %#v, %v, want the OpenAI adapter without a key", l, err)
 	}
-	for _, f := range []string{"bedrock", "google"} {
-		_, err := ForTarget(config.Target{Name: "x", Format: f})
+	for _, f := range []string{"google"} {
+		_, err := ForTarget(t.Context(), config.Target{Name: "x", Format: f})
 		if !errors.Is(err, ErrUnsupported) || !strings.Contains(err.Error(), "target x: "+f) {
 			t.Errorf("%s: got %v, want ErrUnsupported naming the target and format", f, err)
 		}

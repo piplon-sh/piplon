@@ -142,6 +142,11 @@ func TestCheckExitCodes(t *testing.T) {
 func TestCheckCannotJudge(t *testing.T) {
 	ok := anthropicServer(t, "ok")
 	path := checkConfig(t, map[string]string{"a": ok}, "a")
+	isolateAWS(t)
+	google := filepath.Join(t.TempDir(), "google.yaml")
+	if err := os.WriteFile(google, []byte("targets:\n  - name: g\n    format: google\n    url: https://g\n    key: k\n    model: m\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	bedrock := filepath.Join(t.TempDir(), "bedrock.yaml")
 	if err := os.WriteFile(bedrock, []byte("targets:\n  - name: b\n    format: bedrock\n    region: eu-west-1\n    model: m\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -156,7 +161,8 @@ func TestCheckCannotJudge(t *testing.T) {
 		{"bad flag value", []string{"-c", path, "--max-ttft", "fast"}, "max-ttft"},
 		{"unknown flag", []string{"-c", path, "--max-slow", "1s"}, "max-slow"},
 		{"negative threshold", []string{"-c", path, "--max-errors", "-1"}, "--max-errors must not be negative"},
-		{"unsupported format", []string{"-c", bedrock}, "target b"},
+		{"unsupported format", []string{"-c", google}, "target g"},
+		{"bedrock without credentials", []string{"-c", bedrock}, "target b: no AWS credentials from the default chain (set profile, AWS_PROFILE or AWS_ACCESS_KEY_ID): "},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := execute(t, append([]string{"check"}, tt.args...)...)

@@ -16,7 +16,7 @@
 // rejected so a typo never silently disables a setting.
 //
 // Only ${VAR} is expanded (never $VAR), and only in string fields: target url,
-// model, region and key, notify URLs and store.path. A variable that is unset
+// model, region, profile and key, notify URLs and store.path. A variable that is unset
 // or empty is an error. Keys and webhook URLs are held as Secret, which renders
 // as [redacted] in fmt, slog and YAML; error messages never echo user values.
 //
@@ -34,6 +34,11 @@
 // output limit, and, with format openai, reasoning_effort (none, minimal,
 // low, medium, high), sent as is: a reasoning model spends its reasoning in
 // its output tokens and would otherwise have none left to answer with.
+//
+// A bedrock target takes no key: its AWS credentials come from the default
+// chain (environment, shared config and credentials files, SSO, web identity,
+// container and instance roles), or from the shared config profile named by
+// profile. Only bedrock targets take a profile.
 //
 // A target may set compare_with to another target's name, typically a
 // gateway compared with the direct path to the same model. Both are then

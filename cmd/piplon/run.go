@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -54,8 +55,11 @@ func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) er
 	if err != nil {
 		return err
 	}
-	jobs, err := buildJobs(cfg.Targets)
+	jobs, err := buildJobs(ctx, cfg.Targets)
 	if err != nil {
+		return err
+	}
+	if err := checkJobs(ctx, jobs); err != nil {
 		return err
 	}
 	db, err := store.Open(ctx, cfg.Store.Path)
@@ -145,10 +149,10 @@ func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) er
 	return nil
 }
 
-func buildJobs(targets []config.Target) ([]probe.Job, error) {
+func buildJobs(ctx context.Context, targets []config.Target) ([]probe.Job, error) {
 	jobs := make([]probe.Job, len(targets))
 	for i, t := range targets {
-		p, err := probe.ForTarget(t)
+		p, err := probe.ForTarget(ctx, t)
 		if err != nil {
 			return nil, err
 		}
@@ -156,6 +160,32 @@ func buildJobs(targets []config.Target) ([]probe.Job, error) {
 			Prober: p, CompareWith: t.CompareWith}
 	}
 	return jobs, nil
+}
+
+// checkTimeout bounds the start-up check of one target, such as fetching AWS
+// credentials from an instance metadata service that is not there.
+const checkTimeout = 10 * time.Second
+
+// checkJobs runs the start-up check of every job whose prober has one, all at
+// once, and returns their errors in config order, one line per target.
+func checkJobs(ctx context.Context, jobs []probe.Job) error {
+	errs := make([]error, len(jobs))
+	var wg sync.WaitGroup
+	for i, j := range jobs {
+		c, ok := j.Prober.(probe.Checker)
+		if !ok {
+			continue
+		}
+		wg.Go(func() {
+			cctx, cancel := context.WithTimeout(ctx, checkTimeout)
+			defer cancel()
+			if err := c.Check(cctx); err != nil {
+				errs[i] = fmt.Errorf("target %s: %w", j.Target, err)
+			}
+		})
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 // spentToday prices today's stored samples (UTC day, as the Budget counts).

@@ -243,6 +243,12 @@ func TestParseErrors(t *testing.T) {
 			wantMsg: "target t1: key: is not used by format bedrock",
 		},
 		{
+			name:    "profile on a format that does not use it",
+			yaml:    target(okTarget + "    profile: piplon\n"),
+			wantErr: ErrInvalid,
+			wantMsg: "target t1: profile: is not used by format anthropic",
+		},
+		{
 			name:    "compare_with unknown target",
 			yaml:    target(okTarget + "    compare_with: nope\n"),
 			wantErr: ErrInvalid,
@@ -496,5 +502,20 @@ func TestReasoningModelOptions(t *testing.T) {
 	cfg, err = Parse([]byte(target(okTarget+"    max_output_tokens: 300\n")), env(nil))
 	if err != nil || cfg.Targets[0].MaxOutputTokens != 300 {
 		t.Errorf("anthropic max_output_tokens: %+v, %v", cfg, err)
+	}
+}
+
+func TestBedrockProfile(t *testing.T) {
+	yaml := target("    format: bedrock\n    region: eu-west-1\n    model: m\n    profile: ${PIPLON_AWS_PROFILE}\n")
+	cfg, err := Parse([]byte(yaml), env(map[string]string{"PIPLON_AWS_PROFILE": "piplon-probe"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Targets[0].Profile; got != "piplon-probe" {
+		t.Errorf("profile: got %q, want the expanded variable", got)
+	}
+	cfg, err = Parse([]byte(target("    format: bedrock\n    region: eu-west-1\n    model: m\n")), env(nil))
+	if err != nil || cfg.Targets[0].Profile != "" {
+		t.Errorf("without a profile: got %+v, %v; want the default chain (empty)", cfg, err)
 	}
 }

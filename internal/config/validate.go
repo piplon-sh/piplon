@@ -264,6 +264,9 @@ func checkTarget(t Target, cfg *Config, all map[string]Target) []problem {
 	if rule.needsRegion && t.Region == "" {
 		add("region", required("is required for format %s", t.Format))
 	}
+	if t.Profile != "" && t.Format != "bedrock" {
+		add("profile", invalid("is not used by format %s", t.Format))
+	}
 	return ps
 }
 

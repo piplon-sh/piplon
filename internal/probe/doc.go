@@ -68,9 +68,21 @@
 // values send the scenario's request unchanged. The Budget estimate prices a
 // Job at its own MaxOutputTokens.
 //
+// AWSSigner is the Signer of a configured bedrock target: SigV4 from the AWS
+// SDK, with credentials from the shared config profile the target names, or
+// else the default chain (environment, shared files, SSO, web identity,
+// container and instance roles). Only the signer and the credential chain
+// come from the SDK; requests go through piplon's HTTP client. The payload
+// hash is the body's SHA-256. Credential errors name no secret and fit on one
+// line, AWS access key IDs (AKIA…, ASIA…) redacted like provider keys.
+//
 // ForTarget returns the adapter for a configured target's format; formats the
-// config accepts but piplon cannot probe yet wrap ErrUnsupported: google, and
-// bedrock until it signs with AWS credentials. ollama uses the OpenAI adapter.
+// config accepts but no adapter implements yet (google) wrap ErrUnsupported.
+// For bedrock it loads the AWS config without fetching anything. A Prober
+// that is also a Checker can say before its first probe whether a probe can
+// be sent at all: Bedrock.Check retrieves the credentials once, so piplon run
+// and piplon check stop at start, in one line per target, rather than fail
+// every probe. ollama uses the OpenAI adapter.
 //
 // Scheduler runs one Job per target until its context is cancelled. A Job
 // whose CompareWith names another Job is probed in the same cycle as it: the

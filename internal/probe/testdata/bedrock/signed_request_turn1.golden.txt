@@ -1,0 +1,18 @@
+POST https://bedrock-runtime.eu-west-1.amazonaws.com/model/eu.anthropic.claude-sonnet-4-5-20250929-v1%3A0/converse-stream
+Authorization: AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20260102/eu-west-1/bedrock/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-date;x-amz-security-token, Signature=4c77810449e816bddbc983469cef769c09232bdc992437a295bfe92eb2d45b9f
+Content-Type: application/json
+X-Amz-Date: 20260102T030405Z
+X-Amz-Security-Token: FIXTURE-SESSION-TOKEN
+
+canonical request:
+POST
+/model/eu.anthropic.claude-sonnet-4-5-20250929-v1%253A0/converse-stream
+
+content-length:3592
+content-type:application/json
+host:bedrock-runtime.eu-west-1.amazonaws.com
+x-amz-date:20260102T030405Z
+x-amz-security-token:FIXTURE-SESSION-TOKEN
+
+content-length;content-type;host;x-amz-date;x-amz-security-token
+d4b8ff0fec3af4156e0133bc727af7b628e7cb4fcde9809ca519fb07678954cb
