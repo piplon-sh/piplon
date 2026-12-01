@@ -2,7 +2,7 @@ module github.com/piplon-sh/piplon
 
 go 1.26.0
 
-toolchain go1.26.3
+toolchain go1.27.4
 
 require (
 	github.com/charmbracelet/lipgloss v1.1.0
