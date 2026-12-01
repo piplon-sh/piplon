@@ -11,6 +11,13 @@ import (
 	"testing"
 )
 
+func TestScrubOpenRouterGenerationIDs(t *testing.T) {
+	got, n := scrub([]byte(`{"id":"gen-1796146732-xeEyC8yU7EO379GYkQ4O","provider":"Claude Platform on AWS"}`))
+	if string(got) != `{"id":"gen-scrubbed","provider":"Claude Platform on AWS"}` || n != 1 {
+		t.Errorf("got %s (%d)", got, n)
+	}
+}
+
 func TestScrub(t *testing.T) {
 	in := `{"id":"msg_01AbCdEf","x":"toolu_9Zz","y":"chatcmpl-AbC123","z":"call_xY9","fp":"fp_44709d6fcb","x_groq":{"id":"req_01jabc"},"keep":"message_start"}`
 	got, n := scrub([]byte(in))
@@ -264,5 +271,26 @@ func TestReasoningOptionsAreChecked(t *testing.T) {
 		if err := run(tt.args, getenv, &bytes.Buffer{}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%v: got %v, want %q", tt.args, err, tt.want)
 		}
+	}
+}
+
+func TestCacheMarkersReachTheRequest(t *testing.T) {
+	url, got := serveRequests(t, http.StatusOK, "openai", "turn1.sse", "turn2.sse", "turn3.sse")
+	env := map[string]string{"OPENROUTER_API_KEY": "sk-or-test-key-0123"}
+	err := run([]string{"--format", "openai", "--model", "anthropic/claude-haiku-5.5", "--url", url, "--key-env", "OPENROUTER_API_KEY",
+		"--out", filepath.Join(t.TempDir(), "recorded"), "--cache-markers"}, func(k string) string { return env[k] }, &bytes.Buffer{}, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body := (*got)[0]; !strings.Contains(body, `"cache_control":{"type":"ephemeral"}`) {
+		t.Errorf("request 1 has no cache marker: %s", body)
+	}
+}
+
+func TestCacheMarkersAreForOpenAIOnly(t *testing.T) {
+	env := map[string]string{"ANTHROPIC_API_KEY": "k"}
+	err := run([]string{"--format", "anthropic", "--model", "m", "--cache-markers"}, func(k string) string { return env[k] }, &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "--cache-markers is only sent by the openai adapter") {
+		t.Errorf("got %v", err)
 	}
 }

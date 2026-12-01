@@ -26,6 +26,11 @@ type OpenAI struct {
 	MaxOutputTokens int
 	// ReasoningEffort is sent as reasoning_effort when not empty.
 	ReasoningEffort string
+	// CacheMarkers sends the system prompt and the first user turn as text
+	// parts marked cache_control ephemeral, where the anthropic adapter puts
+	// its markers, for a gateway in front of a provider that caches only
+	// what is marked. False sends both as plain strings.
+	CacheMarkers bool
 }
 
 type openaiRequest struct {
@@ -44,9 +49,18 @@ type streamOptions struct {
 	IncludeUsage bool `json:"include_usage"`
 }
 
+// openaiMessage holds its content as a string, or, marked for caching, as
+// []openaiPart.
 type openaiMessage struct {
 	Role    string `json:"role"`
-	Content string `json:"content"`
+	Content any    `json:"content"`
+}
+
+// openaiPart is one text part of a message's content.
+type openaiPart struct {
+	Type         string        `json:"type"`
+	Text         string        `json:"text"`
+	CacheControl *cacheControl `json:"cache_control,omitempty"`
 }
 
 type openaiTool struct {
@@ -81,6 +95,9 @@ type openaiChunk struct {
 		CompletionTokens    int `json:"completion_tokens"`
 		PromptTokensDetails struct {
 			CachedTokens int `json:"cached_tokens"`
+			// Written to the cache, from a gateway in front of a provider
+			// that reports it (OpenRouter); included in PromptTokens.
+			CacheWriteTokens int `json:"cache_write_tokens"`
 		} `json:"prompt_tokens_details"`
 		CompletionTokensDetails struct {
 			ReasoningTokens int `json:"reasoning_tokens"`
@@ -90,13 +107,14 @@ type openaiChunk struct {
 }
 
 // Probe runs every turn of s as one conversation, with the same stopping
-// rules as Anthropic.Probe. Prompt caching is automatic on this API, so no
-// cache markers are sent; cached prompt tokens are reported as cache reads.
+// rules as Anthropic.Probe. Prompt caching is automatic on OpenAI itself, so
+// cache markers are sent only with CacheMarkers; cached prompt tokens are
+// reported as cache reads.
 func (o *OpenAI) Probe(ctx context.Context, s *scenario.Scenario) Result {
 	var res Result
-	msgs := []openaiMessage{{Role: "system", Content: s.SystemPrompt()}}
-	for _, st := range s.Turns {
-		msgs = append(msgs, openaiMessage{Role: st.Role, Content: st.Content})
+	msgs := []openaiMessage{o.message("system", s.SystemPrompt(), true)}
+	for i, st := range s.Turns {
+		msgs = append(msgs, o.message(st.Role, st.Content, i == 0))
 		turn, reply := o.turn(ctx, s, msgs)
 		turn.Error = redact(turn.Error, o.Key) // transport errors too
 		turn.ExpectOK = turn.Error == "" && strings.Contains(reply, st.Expect.Contains)
@@ -107,6 +125,15 @@ func (o *OpenAI) Probe(ctx context.Context, s *scenario.Scenario) Result {
 		msgs = append(msgs, openaiMessage{Role: "assistant", Content: reply})
 	}
 	return res
+}
+
+// message is a message with text as its content: a plain string, or, when
+// marked and CacheMarkers is on, one text part marked for caching.
+func (o *OpenAI) message(role, text string, marked bool) openaiMessage {
+	if !o.CacheMarkers || !marked {
+		return openaiMessage{Role: role, Content: text}
+	}
+	return openaiMessage{Role: role, Content: []openaiPart{{Type: "text", Text: text, CacheControl: ephemeral}}}
 }
 
 func (o *OpenAI) request(s *scenario.Scenario, msgs []openaiMessage) openaiRequest {
@@ -202,8 +229,9 @@ func readOpenAIStream(ctx context.Context, body io.Reader, turn *Turn, wrote fun
 			}
 		}
 		if u := ch.Usage; u != nil {
-			turn.CacheReadTokens = u.PromptTokensDetails.CachedTokens
-			turn.InputTokens = u.PromptTokens - u.PromptTokensDetails.CachedTokens
+			d := u.PromptTokensDetails
+			turn.CacheReadTokens, turn.CacheWriteTokens = d.CachedTokens, d.CacheWriteTokens
+			turn.InputTokens = u.PromptTokens - d.CachedTokens - d.CacheWriteTokens
 			turn.OutputTokens = u.CompletionTokens
 			reasoningTokens = u.CompletionTokensDetails.ReasoningTokens
 		}

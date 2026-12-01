@@ -17,7 +17,7 @@ func ForTarget(ctx context.Context, t config.Target) (Prober, error) {
 		return &Anthropic{URL: t.URL, Model: t.Model, Key: t.Key, MaxOutputTokens: t.MaxOutputTokens}, nil
 	case "openai", "ollama": // Ollama serves the OpenAI-compatible API
 		return &OpenAI{URL: t.URL, Model: t.Model, Key: t.Key, MaxOutputTokens: t.MaxOutputTokens,
-			ReasoningEffort: t.ReasoningEffort}, nil
+			ReasoningEffort: t.ReasoningEffort, CacheMarkers: t.CacheMarkers}, nil
 	case "bedrock":
 		signer, err := NewAWSSigner(ctx, t.Region, t.Profile)
 		if err != nil {

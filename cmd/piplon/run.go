@@ -51,6 +51,9 @@ func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) er
 	if err != nil {
 		return err
 	}
+	for _, w := range cfg.Warnings() {
+		log.Warn(w)
+	}
 	sc, err := scenario.Load(cfg.Scenario)
 	if err != nil {
 		return err

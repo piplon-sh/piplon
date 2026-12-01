@@ -234,6 +234,9 @@ func checkTarget(t Target, cfg *Config, all map[string]Target) []problem {
 	if t.MaxOutputTokens < 0 || t.MaxOutputTokens > maxOutput {
 		add("max_output_tokens", invalid("%d is outside 1..%d", t.MaxOutputTokens, maxOutput))
 	}
+	if t.CacheMarkers && t.Format != "openai" {
+		add("cache_markers", invalid("is only sent by format openai"))
+	}
 	switch {
 	case t.ReasoningEffort == "":
 	case t.Format != "openai":

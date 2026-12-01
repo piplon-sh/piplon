@@ -338,6 +338,18 @@ func TestParseErrors(t *testing.T) {
 			wantMsg: "reasoning_effort: is only sent by format openai",
 		},
 		{
+			name:    "cache_markers on a format that does not send them",
+			yaml:    target(okTarget + "    cache_markers: true\n"),
+			wantErr: ErrInvalid,
+			wantMsg: "cache_markers: is only sent by format openai",
+		},
+		{
+			name:    "cache_markers on ollama, which speaks openai but caches on its own",
+			yaml:    target("    format: ollama\n    model: m\n    cache_markers: true\n"),
+			wantErr: ErrInvalid,
+			wantMsg: "cache_markers: is only sent by format openai",
+		},
+		{
 			name:    "reasoning_effort value unknown",
 			yaml:    target("    format: openai\n    url: https://o/v1\n    model: m\n    reasoning_effort: lowest\n"),
 			wantErr: ErrInvalid,

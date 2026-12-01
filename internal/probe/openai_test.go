@@ -209,3 +209,73 @@ func TestOpenAITargetOptionsReachTheRequest(t *testing.T) {
 		t.Errorf("reasoning_effort sent without being set: %s", f.bodies[0])
 	}
 }
+
+// TestOpenAICacheMarkers: with CacheMarkers, the system prompt and the first
+// user turn become content parts marked cache_control ephemeral, where the
+// anthropic adapter puts its markers; every other message stays a string.
+func TestOpenAICacheMarkers(t *testing.T) {
+	f, o := newFakeOpenAI(t, openaiFixtureKey, openaiOK()...)
+	o.CacheMarkers = true
+	o.Probe(t.Context(), loadScenario(t))
+	if len(f.bodies) != 3 {
+		t.Fatalf("got %d requests, want 3", len(f.bodies))
+	}
+	checkGolden(t, "openai", "request_turn1_cache_markers.golden.json", f.bodies[0])
+	checkGolden(t, "openai", "request_turn3_cache_markers.golden.json", f.bodies[2])
+
+	var req struct {
+		Messages []struct {
+			Role    string          `json:"role"`
+			Content json.RawMessage `json:"content"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(f.bodies[2], &req); err != nil {
+		t.Fatal(err)
+	}
+	if len(req.Messages) != 6 {
+		t.Fatalf("turn 3 sends %d messages, want 6", len(req.Messages))
+	}
+	for i, m := range req.Messages {
+		marked := i <= 1 // the system prompt and the first user turn
+		var parts []struct {
+			Type         string `json:"type"`
+			Text         string `json:"text"`
+			CacheControl *struct {
+				Type string `json:"type"`
+			} `json:"cache_control"`
+		}
+		isParts := json.Unmarshal(m.Content, &parts) == nil
+		switch {
+		case marked && (!isParts || len(parts) != 1 || parts[0].Type != "text" || parts[0].Text == "" ||
+			parts[0].CacheControl == nil || parts[0].CacheControl.Type != "ephemeral"):
+			t.Errorf("message %d (%s): want one text part marked ephemeral, got %s", i, m.Role, m.Content)
+		case !marked && isParts:
+			t.Errorf("message %d (%s): want a plain string, got %s", i, m.Role, m.Content)
+		}
+	}
+}
+
+// Without CacheMarkers the request is the one TestOpenAIRequestGolden pins:
+// the markers change nothing for a target that does not ask for them.
+func TestOpenAIWithoutCacheMarkersSendsNoCacheControl(t *testing.T) {
+	f, o := newFakeOpenAI(t, openaiFixtureKey, openaiOK()...)
+	o.Probe(t.Context(), loadScenario(t))
+	for i, body := range f.bodies {
+		if strings.Contains(string(body), "cache_control") {
+			t.Errorf("request %d sends cache_control without CacheMarkers", i+1)
+		}
+	}
+}
+
+// A gateway in front of Anthropic reports the tokens written to the cache in
+// prompt_tokens_details.cache_write_tokens (OpenRouter), included in
+// prompt_tokens like the cached ones: both leave InputTokens, so each is
+// priced as what it is.
+func TestOpenAICacheWriteTokens(t *testing.T) {
+	_, o := newFakeOpenAI(t, openaiFixtureKey, reply{status: 200, fixture: "cache_write.sse"},
+		reply{status: 200, fixture: "turn2.sse"}, reply{status: 200, fixture: "turn3.sse"})
+	res := o.Probe(t.Context(), loadScenario(t))
+	if turn := res.Turns[0]; turn.CacheWriteTokens != 1990 || turn.InputTokens != 23 || turn.CacheReadTokens != 0 {
+		t.Errorf("turn 1: in=%d read=%d write=%d, want 23, 0 and 1990", turn.InputTokens, turn.CacheReadTokens, turn.CacheWriteTokens)
+	}
+}

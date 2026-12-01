@@ -163,3 +163,23 @@ func TestBedrockRecordedErrors(t *testing.T) {
 		})
 	}
 }
+
+// TestOpenRouterRecorded replays answers recorded through OpenRouter, an
+// OpenAI-format gateway, to an Anthropic model, with cache markers. The
+// gateway must keep the markers: turns 2 and 3 read the cache.
+func TestOpenRouterRecorded(t *testing.T) {
+	replies := recordedReplies(t, "openrouter")
+	_, url := newFakeServer(t, "openrouter", replies...)
+	o := &OpenAI{URL: url, Model: "recorded", Key: config.Secret("k"), CacheMarkers: true}
+	res := o.Probe(t.Context(), loadScenario(t))
+	checkRecorded(t, res, len(replies))
+	if turn := res.Turns[0]; turn.CacheWriteTokens == 0 || turn.InputTokens >= turn.CacheWriteTokens {
+		t.Errorf("turn 1: in=%d write=%d, want the write read from cache_write_tokens and left out of the input",
+			turn.InputTokens, turn.CacheWriteTokens)
+	}
+	for i, turn := range res.Turns[1:] {
+		if turn.CacheReadTokens == 0 {
+			t.Errorf("turn %d read no cache through the gateway, markers sent", i+2)
+		}
+	}
+}
