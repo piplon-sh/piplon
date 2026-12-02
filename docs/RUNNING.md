@@ -141,7 +141,7 @@ docker run -d --name piplon \
   -v "$PWD/piplon.yaml:/etc/piplon/piplon.yaml:ro" \
   --env-file piplon.env \
   -p 127.0.0.1:9464:9464 \
-  ghcr.io/piplon-sh/piplon:0.1.0
+  ghcr.io/piplon-sh/piplon:0.1.1
 curl -s http://127.0.0.1:9464/readyz
 docker logs -f piplon
 docker stop piplon
@@ -232,7 +232,7 @@ spec:
         fsGroup: 65532
       containers:
         - name: piplon
-          image: ghcr.io/piplon-sh/piplon:0.1.0
+          image: ghcr.io/piplon-sh/piplon:0.1.1
           args: ["run", "--config", "/etc/piplon/piplon.yaml"]
           envFrom:
             - secretRef:
