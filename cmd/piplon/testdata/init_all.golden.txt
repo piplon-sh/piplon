@@ -1,0 +1,9 @@
+Wrote piplon.yaml with 3 targets:
+  anthropic-direct     key from ANTHROPIC_API_KEY
+  openrouter           key from OPENROUTER_API_KEY, compared with anthropic-direct
+  bedrock-eu-west-1    AWS credentials from the default chain
+OPENAI_API_KEY is set: its target stays commented out until piplon has a recording of OpenAI's API.
+Next, probe each target once:
+  piplon check
+Then probe them on a schedule:
+  piplon run

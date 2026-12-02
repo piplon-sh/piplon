@@ -1,0 +1,43 @@
+# piplon.yaml, written by piplon init. Every field, its default and its
+# limits: https://github.com/piplon-sh/piplon/blob/main/docs/CONFIG.md
+#
+# Keys come from the environment: this file names the variables, never
+# their values. A target commented out works once its variables are set
+# and its lines are uncommented.
+scenario: standard-v2
+interval: 5m           # default for every target; 10s to 1h
+budget:
+  daily_usd: 5.00      # circuit breaker: probing stops when reached
+targets:
+  - name: anthropic-direct
+    format: anthropic
+    url: https://api.anthropic.com
+    model: claude-haiku-5-5
+    key: ${ANTHROPIC_API_KEY}
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}  # USD per Mtok
+  - name: openrouter
+    format: openai
+    url: https://openrouter.ai/api/v1
+    model: anthropic/claude-haiku-5.5
+    key: ${OPENROUTER_API_KEY}
+    cache_markers: true    # mark the prompt for caching, as the Anthropic API does
+    compare_with: anthropic-direct   # same request, same cycle: what OpenRouter changes
+    # Haiku 5.5's price on the Anthropic API: what OpenRouter charged in piplon's recording
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}  # USD per Mtok
+  - name: bedrock-eu-west-1
+    format: bedrock
+    region: eu-west-1
+    model: eu.anthropic.claude-sonnet-4-6   # an EU inference profile: enable the model for your account first
+    interval: 15m          # probed less often: piplon counts it at its high default price
+    # AWS credentials come from the default chain: AWS_PROFILE, AWS_ACCESS_KEY_ID, or a role
+    # no price block until Bedrock's price is checked
+#  # not offered yet: piplon has no recording of OpenAI's API. Set a model you use.
+#  - name: openai-direct
+#    format: openai
+#    url: https://api.openai.com/v1
+#    model: CHOOSE-A-MODEL
+#    key: ${OPENAI_API_KEY}
+
+# Alerts: set the variable, then uncomment.
+#notify:
+#  slack: ${SLACK_WEBHOOK}

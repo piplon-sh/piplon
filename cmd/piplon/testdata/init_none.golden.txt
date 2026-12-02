@@ -1,0 +1,9 @@
+Wrote piplon.yaml with every target commented out: no key found for any of them.
+Set the variables of a target, then uncomment its lines in piplon.yaml:
+  anthropic-direct     ANTHROPIC_API_KEY
+  openrouter           OPENROUTER_API_KEY
+  bedrock-eu-west-1    AWS_PROFILE or AWS_ACCESS_KEY_ID, and AWS_REGION set to an EU region
+Next, probe each target once:
+  piplon check
+Then probe them on a schedule:
+  piplon run
