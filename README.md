@@ -20,7 +20,7 @@
 
 ---
 
-> **Status: pre-alpha, v0.1.0.** The config and the outputs may still change between minor versions. Watch the repo or follow [@piplon_sh](https://x.com/piplon_sh) for the next release.
+> **Status: pre-alpha, v0.1.1.** The config and the outputs may still change between minor versions. Watch the repo or follow [@piplon_sh](https://x.com/piplon_sh) for the next release.
 
 ## The problem
 
@@ -65,22 +65,22 @@ Naming the formula in full is what makes Homebrew trust it: `brew install piplon
 As a container image, for linux/amd64 and linux/arm64:
 
 ```sh
-docker pull ghcr.io/piplon-sh/piplon:0.1.0
+docker pull ghcr.io/piplon-sh/piplon:0.1.1
 ```
 
 As a binary for Linux or macOS, amd64 or arm64, from the [releases page](https://github.com/piplon-sh/piplon/releases). Each archive can be checked against the release's signed checksums, with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/); here for macOS on Apple silicon:
 
 ```sh
-curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/piplon_0.1.0_darwin_arm64.tar.gz
-curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/checksums.txt
-curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/checksums.txt.sig
-curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.0/checksums.txt.pem
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.1/piplon_0.1.1_darwin_arm64.tar.gz
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.1/checksums.txt
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.1/checksums.txt.sig
+curl -LO https://github.com/piplon-sh/piplon/releases/download/v0.1.1/checksums.txt.pem
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/piplon-sh/piplon/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --signature checksums.txt.sig --certificate checksums.txt.pem checksums.txt
 shasum -a 256 --ignore-missing -c checksums.txt   # Linux: sha256sum --ignore-missing -c checksums.txt
-tar xzf piplon_0.1.0_darwin_arm64.tar.gz piplon && ./piplon version
+tar xzf piplon_0.1.1_darwin_arm64.tar.gz piplon && ./piplon version
 ```
 
 An archive downloaded with a browser is quarantined by macOS, which then refuses to run `piplon`: the binary is not notarized by Apple. After checking it as above, lift the quarantine with `xattr -d com.apple.quarantine piplon`. `curl` and Homebrew do not set it.
