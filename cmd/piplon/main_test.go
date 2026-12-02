@@ -3,11 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"runtime"
 	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/piplon-sh/piplon/internal/version"
 	"github.com/piplon-sh/piplon/scenarios"
 )
 
@@ -23,15 +25,36 @@ func execute(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
+// -v and --version print the version alone; piplon version the full line,
+// which bug reports ask for. Commit and date are absent after go install.
 func TestVersion(t *testing.T) {
-	for _, args := range [][]string{{"version"}, {"--version"}, {"-v"}} {
-		out, err := execute(t, args...)
-		if err != nil {
-			t.Fatalf("%v: %v", args, err)
-		}
-		if !strings.HasPrefix(out, "piplon ") {
-			t.Errorf("%v: got %q, want a line starting with \"piplon \"", args, out)
-		}
+	platform := runtime.GOOS + "/" + runtime.GOARCH
+	for _, tt := range []struct {
+		name                  string
+		version, commit, date string
+		short, full           string
+	}{
+		{"ldflags", "0.1.0", "ad4aca5", "2026-12-02T12:56:05Z",
+			"piplon 0.1.0\n", "piplon 0.1.0 (ad4aca5) 2026-12-02T12:56:05Z " + platform + "\n"},
+		{"go install", "0.1.0", "none", "unknown",
+			"piplon 0.1.0\n", "piplon 0.1.0 (none) unknown " + platform + "\n"},
+		{"no build info", "dev", "none", "unknown",
+			"piplon dev\n", "piplon dev (none) unknown " + platform + "\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			v, c, d := version.Version, version.Commit, version.Date
+			t.Cleanup(func() { version.Version, version.Commit, version.Date = v, c, d })
+			version.Version, version.Commit, version.Date = tt.version, tt.commit, tt.date
+			for args, want := range map[string]string{"-v": tt.short, "--version": tt.short, "version": tt.full} {
+				out, err := execute(t, args)
+				if err != nil {
+					t.Fatalf("%s: %v", args, err)
+				}
+				if out != want {
+					t.Errorf("piplon %s printed %q, want %q", args, out, want)
+				}
+			}
+		})
 	}
 }
 

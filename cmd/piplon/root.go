@@ -12,7 +12,7 @@ func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "piplon",
 		Short:         "Independent blackbox probe for LLM provider APIs",
-		Version:       version.String(),
+		Version:       version.Short(), // -v and --version; piplon version prints the full line
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

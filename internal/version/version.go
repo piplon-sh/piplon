@@ -42,7 +42,15 @@ func fromBuildInfo(read func() (*debug.BuildInfo, bool)) {
 	}
 }
 
-// String returns a single-line, human-readable version string.
-func String() string {
-	return fmt.Sprintf("piplon %s (%s) %s %s/%s", Version, Commit, Date, runtime.GOOS, runtime.GOARCH)
+// Short is the version alone, "piplon 0.1.0": what -v and --version print.
+func Short() string { return short(Version) }
+
+// String is the full line, "piplon 0.1.0 (ad4aca5) 2026-12-02T12:56:05Z
+// darwin/arm64": what piplon version prints, and bug reports ask for.
+func String() string { return line(Version, Commit, Date, runtime.GOOS, runtime.GOARCH) }
+
+func short(version string) string { return "piplon " + version }
+
+func line(version, commit, date, goos, goarch string) string {
+	return fmt.Sprintf("%s (%s) %s %s/%s", short(version), commit, date, goos, goarch)
 }

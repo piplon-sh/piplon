@@ -1,6 +1,9 @@
 package version
 
 import (
+	"flag"
+	"os"
+	"path/filepath"
 	"runtime/debug"
 	"testing"
 )
@@ -36,5 +39,33 @@ func TestFromBuildInfo(t *testing.T) {
 				t.Errorf("got %s %s %s, want %s %s %s", Version, Commit, Date, tc.version, tc.commit, tc.date)
 			}
 		})
+	}
+}
+
+var update = flag.Bool("update", false, "rewrite golden files in testdata/")
+
+// The two lines piplon prints, for a release build, as docs/OUTPUTS.md shows
+// them.
+func TestLinesGolden(t *testing.T) {
+	for file, got := range map[string]string{
+		"version_flag.golden.txt": short("0.1.0") + "\n",
+		"version.golden.txt":      line("0.1.0", "ad4aca5", "2026-12-02T12:56:05Z", "darwin", "arm64") + "\n",
+	} {
+		path := filepath.Join("testdata", file)
+		if *update {
+			if err := os.MkdirAll("testdata", 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(got), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want, err := os.ReadFile(path) //nolint:gosec // a fixed test file
+		if err != nil {
+			t.Fatalf("%v (run go test -update once to create it)", err)
+		}
+		if got != string(want) {
+			t.Errorf("%s differs (run with -update to accept):\n%s", path, got)
+		}
 	}
 }
