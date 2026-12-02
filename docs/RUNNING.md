@@ -11,20 +11,22 @@ Every field used below is in [CONFIG.md](CONFIG.md), and what piplon writes in [
 
 ## What was checked, and what was not
 
-Read this before relying on a section.
+Read this before relying on a section. What names a release was checked on its release candidates, `0.1.0-rc.1` and `0.1.0-rc.2`, built by the same workflow and configuration as `0.1.0`.
 
 | | Checked end to end | How |
 |---|---|---|
 | Container image | yes | built from the `Dockerfile` and run with Docker 27.3.1 on linux/arm64: runs as `nonroot`, writes its store in `/var/lib/piplon` with and without a fresh named volume, answers `/healthz`, `/readyz` and `/metrics` on 9464, and stops on `docker stop` with exit code 0 in under a second |
-| The Docker commands below | yes | run as written on this page, with Docker 27.3.1 on linux/arm64, the Anthropic target swapped for a local one so that no request went out with a fake key |
-| Laptop | yes, but for `go install` | `piplon run` and `piplon serve` on macOS, through development and the recordings; `go install …@latest` itself was not run |
+| The Docker commands below | yes | run as written on this page with the published image, `0.1.0-rc.1`, and with an image built from the repository, with Docker 27.3.1 on linux/arm64, the Anthropic target swapped for a local one so that no request went out with a fake key: `/readyz`, `/healthz` and `/metrics` answer, the store lands in the named volume owned by 65532, the key is not in the logs, `docker stop` exits 0 at once |
+| Laptop | yes | `piplon run` and `piplon serve` on macOS, through development and the recordings; `go install …@v0.1.0-rc.1` on macOS arm64, whose `piplon version` names the version; with the Homebrew binary of `0.1.0-rc.2` in an empty directory, `piplon run` says to run `piplon init`, `piplon init` writes `anthropic-direct` and `openrouter` compared with it, and `piplon check` passes on both (exit 0) |
 | Configs on this page | yes | a test parses every `piplon.yaml` on this page, the ConfigMap's included |
 | Kubernetes manifests | **in part** | a test checks they are valid YAML, name their `apiVersion`, `kind` and name, and that the Deployment runs one replica, recreated; they were **not** applied to a cluster. Before using them, run `kubectl apply --dry-run=server -f piplon.yaml` against yours |
 | ServiceMonitor scraped by Prometheus Operator | **no** | not run against an operator |
 | IRSA for Bedrock on EKS | **no** | not run on EKS; the IAM policy and the annotation follow the AWS documentation, not a test |
 | EKS Pod Identity | **no** | mentioned only |
 | systemd unit | **no** | not run on a Linux host; check it with `systemd-analyze verify piplon.service` |
-| Release binaries, Homebrew tap, published images | **no** | not published yet: see [Planned](../README.md#planned) |
+| Published images | yes | `0.1.0-rc.1` pulled without logging in; `piplon version` run on linux/amd64 and linux/arm64 |
+| Release binaries | yes, for darwin/arm64 | `0.1.0-rc.1`: the README commands run as written, from download to `piplon version`; the other archives checked against the signed checksums only |
+| Homebrew tap | yes, for macOS arm64 | with Homebrew 7.0 on macOS arm64, without a prior `brew trust`: `brew install piplon-sh/tap/piplon` of `0.1.0-rc.1`, then `brew upgrade` to `0.1.0-rc.2`; `piplon version` runs, with no Gatekeeper prompt; the formula's URLs and sha256 match the release. Not run on Linux |
 
 ## On a laptop
 
@@ -112,7 +114,7 @@ Without a terminal, `piplon run` writes one JSON line per probe, which journald 
 
 ## Docker
 
-No image is published yet. Until the first release, build one from the repository; the `Dockerfile` copies a binary built for Linux:
+The image is `ghcr.io/piplon-sh/piplon`, tagged with each version, for linux/amd64 and linux/arm64. To build one from the repository instead, tag it `piplon:local` and use that name below; the `Dockerfile` copies a binary built for Linux:
 
 ```sh
 CGO_ENABLED=0 GOOS=linux go build -o piplon ./cmd/piplon
@@ -139,7 +141,7 @@ docker run -d --name piplon \
   -v "$PWD/piplon.yaml:/etc/piplon/piplon.yaml:ro" \
   --env-file piplon.env \
   -p 127.0.0.1:9464:9464 \
-  piplon:local
+  ghcr.io/piplon-sh/piplon:0.1.0
 curl -s http://127.0.0.1:9464/readyz
 docker logs -f piplon
 docker stop piplon
@@ -149,7 +151,7 @@ A named volume mounted on `/var/lib/piplon` takes the directory's owner, `nonroo
 
 ## Kubernetes
 
-One Deployment with one replica and the `Recreate` strategy, since one SQLite file has one writer: a rolling update would run two for a while. The store is on a PersistentVolumeClaim, the config in a ConfigMap, the keys in a Secret. The container runs as non-root with a read-only root filesystem; `/tmp` is an `emptyDir`. Replace `ghcr.io/piplon-sh/piplon:0.1.0` with the image you built until it is published.
+One Deployment with one replica and the `Recreate` strategy, since one SQLite file has one writer: a rolling update would run two for a while. The store is on a PersistentVolumeClaim, the config in a ConfigMap, the keys in a Secret. The container runs as non-root with a read-only root filesystem; `/tmp` is an `emptyDir`.
 
 ```yaml
 apiVersion: v1
