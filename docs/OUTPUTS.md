@@ -597,3 +597,21 @@ ORDER BY target, ttft_ms;
 ```sh
 sqlite3 -readonly piplon.db < query.sql
 ```
+
+## `piplon version`
+
+`piplon -v` and `piplon --version` print the version alone:
+
+<!-- golden: internal/version/testdata/version_flag.golden.txt -->
+```text
+piplon 0.1.0
+```
+
+`piplon version` prints the full line a bug report asks for: the version, the commit, the commit date and the platform.
+
+<!-- golden: internal/version/testdata/version.golden.txt -->
+```text
+piplon 0.1.0 (ad4aca5) 2026-12-02T12:56:05Z darwin/arm64
+```
+
+A binary built with `go install …@v0.1.0` knows its version but not its commit or date, which show as `none` and `unknown`; a build from a git checkout knows all three.

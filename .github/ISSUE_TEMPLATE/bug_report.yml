@@ -7,7 +7,7 @@ body:
     attributes:
       label: piplon version
       description: Output of `piplon version`
-      placeholder: "0.1.0 (abc1234) darwin/arm64"
+      placeholder: "piplon 0.1.0 (ad4aca5) 2026-12-02T12:56:05Z darwin/arm64"
     validations:
       required: true
   - type: textarea
