@@ -56,7 +56,7 @@ not be judged (config, flags, unsupported format, interruption).`,
 		},
 	}
 	f := cmd.Flags()
-	f.StringVarP(&o.config, "config", "c", "piplon.yaml", "path to the config file")
+	f.StringVarP(&o.config, "config", "c", defaultConfig, "path to the config file")
 	f.StringArrayVar(&o.targets, "target", nil, "probe only this target; repeat for more")
 	f.DurationVar(&o.maxTTFT, "max-ttft", 0, "fail a target whose TTFT, the median of its turns, is above this")
 	f.IntVar(&o.maxErrors, "max-errors", 0, "targets allowed to fail hard (refused, errors, down, gone)")
@@ -102,7 +102,7 @@ func check(ctx context.Context, o checkOptions) (*checkReport, error) {
 	case o.retries < 0:
 		return nil, errors.New("--retries must not be negative")
 	}
-	cfg, err := config.LoadTargets(o.config, o.targets)
+	cfg, err := loadConfig(o.config, o.targets)
 	if err != nil {
 		return nil, err
 	}
