@@ -5,7 +5,7 @@
 // probe (a few cents, nothing on Groq's free plan) and needs a key in the
 // environment:
 //
-//	ANTHROPIC_API_KEY=... go run ./tools/record --format anthropic --model claude-sonnet-4-5
+//	ANTHROPIC_API_KEY=... go run ./tools/record --format anthropic --model claude-haiku-5-5
 //	OPENAI_API_KEY=... go run ./tools/record --format openai --model gpt-4o-mini
 //	GROQ_API_KEY=... go run ./tools/record --format groq --model llama-3.1-8b-instant
 //
@@ -19,7 +19,7 @@
 // body is JSON and loses its AWS account IDs and caller names (the role,
 // user or session after assumed-role/, user/, role/).
 //
-//	AWS_PROFILE=... go run ./tools/record --format bedrock --region eu-west-1 --model eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+//	AWS_PROFILE=... go run ./tools/record --format bedrock --region eu-west-1 --model eu.anthropic.claude-sonnet-4-6
 //
 // --max-output-tokens and --reasoning-effort set what the target options
 // max_output_tokens and reasoning_effort set, so a reasoning model can be

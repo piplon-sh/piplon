@@ -19,7 +19,7 @@ func newServeCmd() *cobra.Command {
 	var path, listen string
 	cmd := &cobra.Command{
 		Use:   "serve",
-		Short: "Serve /metrics, /healthz and /readyz from the store",
+		Short: "Serve the dashboard, the JSON API, /metrics, /healthz and /readyz from the store",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return serveStore(cmd.Context(), path, listen, newLogger(cmd.ErrOrStderr()))

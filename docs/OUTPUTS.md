@@ -88,7 +88,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
     {
       "name": "anthropic-direct",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "passed": true,
       "state": "ok",
       "cause": null,
@@ -143,7 +143,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
     {
       "name": "anthropic-gateway",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "passed": false,
       "state": "ok",
       "cause": null,
@@ -200,7 +200,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
     {
       "name": "openai-direct",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "passed": false,
       "state": "down",
       "cause": "the key was rejected: check its value, its permissions and the account's billing",

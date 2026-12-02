@@ -16,7 +16,7 @@
     {
       "name": "anthropic-direct",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "passed": true,
       "state": "ok",
       "cause": null,
@@ -71,7 +71,7 @@
     {
       "name": "anthropic-gateway",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "passed": false,
       "state": "ok",
       "cause": null,
@@ -128,7 +128,7 @@
     {
       "name": "openai-direct",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "passed": false,
       "state": "down",
       "cause": "the key was rejected: check its value, its permissions and the account's billing",
