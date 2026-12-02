@@ -40,14 +40,14 @@ func newRunCmd() *cobra.Command {
 			return run(cmd.Context(), path, newLogger(cmd.ErrOrStderr()), nil)
 		},
 	}
-	cmd.Flags().StringVarP(&path, "config", "c", "piplon.yaml", "path to the config file")
+	cmd.Flags().StringVarP(&path, "config", "c", defaultConfig, "path to the config file")
 	return cmd
 }
 
 // run probes until ctx is cancelled, storing every outcome. A non-nil view
 // shows the live table.
 func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) error {
-	cfg, err := config.Load(path)
+	cfg, err := loadConfig(path, nil)
 	if err != nil {
 		return err
 	}

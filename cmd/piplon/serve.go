@@ -25,7 +25,7 @@ func newServeCmd() *cobra.Command {
 			return serveStore(cmd.Context(), path, listen, newLogger(cmd.ErrOrStderr()))
 		},
 	}
-	cmd.Flags().StringVarP(&path, "config", "c", "piplon.yaml", "path to the config file")
+	cmd.Flags().StringVarP(&path, "config", "c", defaultConfig, "path to the config file")
 	cmd.Flags().StringVar(&listen, "listen", "", "host:port to listen on (default serve.listen, else "+config.DefaultListen+")")
 	return cmd
 }
@@ -33,7 +33,7 @@ func newServeCmd() *cobra.Command {
 // serveStore serves the store named by the config until ctx is cancelled.
 // It never probes: piplon run, here or elsewhere, fills the store.
 func serveStore(ctx context.Context, path, listen string, log *slog.Logger) error {
-	cfg, err := config.Load(path)
+	cfg, err := loadConfig(path, nil)
 	if err != nil {
 		return err
 	}
