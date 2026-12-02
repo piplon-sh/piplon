@@ -1,0 +1,6 @@
+Wrote piplon.yaml with 1 target:
+  anthropic-direct     key from ANTHROPIC_API_KEY
+Next, probe each target once:
+  piplon check
+Then probe them on a schedule:
+  piplon run

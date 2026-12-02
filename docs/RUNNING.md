@@ -30,7 +30,9 @@ Read this before relying on a section.
 
 ```sh
 go install github.com/piplon-sh/piplon/cmd/piplon@latest   # Go 1.26 or later
-piplon run -c piplon.yaml
+piplon init    # write piplon.yaml for the keys in your environment
+piplon check   # probe each target once
+piplon run
 ```
 
 On a terminal, `piplon run` redraws a table every second; stop it with Ctrl+C. The store is `./piplon.db` unless `store.path` says otherwise. To see the dashboard and the metrics without a second config, set `serve.listen: 127.0.0.1:9464`, or run `piplon serve -c piplon.yaml` in another terminal on the same store.

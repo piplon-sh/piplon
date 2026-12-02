@@ -1,0 +1,6 @@
+Wrote piplon.yaml with 1 target:
+  openrouter           key from OPENROUTER_API_KEY
+Next, probe each target once:
+  piplon check
+Then probe them on a schedule:
+  piplon run

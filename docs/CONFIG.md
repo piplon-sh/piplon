@@ -13,6 +13,26 @@ targets:
 
 A fuller one, with a direct target, a gateway compared with it and a Bedrock target, is [`examples/piplon.yaml`](../examples/piplon.yaml).
 
+## Start with piplon init
+
+`piplon init` writes `piplon.yaml` (`-c` to choose another path) with a target for each key it finds in the environment, and prints what to run next:
+
+| Found in the environment | Target written |
+|---|---|
+| `ANTHROPIC_API_KEY` | `anthropic-direct`: `claude-haiku-5-5` on the Anthropic API, with its price |
+| `OPENROUTER_API_KEY` | `openrouter`: `anthropic/claude-haiku-5.5` with `cache_markers: true`, and `compare_with: anthropic-direct` when the Anthropic key is set too; priced as `claude-haiku-5-5` on the Anthropic API |
+| AWS credentials (`AWS_PROFILE`, `AWS_ACCESS_KEY_ID`, a web identity or a container role) and an EU region in `AWS_REGION` or `AWS_DEFAULT_REGION` | `bedrock-<region>`: the EU inference profile `eu.anthropic.claude-sonnet-4-6`, every 15 minutes; no `price` block |
+
+These are the targets piplon has real recordings of, and tests keep them so: `anthropic-direct` and the Bedrock target are the ones in [`examples/piplon.yaml`](../examples/piplon.yaml); `openrouter` is the one in OpenRouter's recording, whose `usage.cost` on each turn is what its `price` block gives for the same tokens. The Bedrock target is counted at the default price until Bedrock's is checked. A target piplon cannot write active stays in the file, commented out: uncomment it once its variables are set.
+
+- **Values are never written**: the file names each key as `${VAR}`. Nothing under `~/.aws` is read.
+- **An existing file is never overwritten**: `piplon init` exits 1 and leaves it as it was.
+- **OpenAI** stays commented out, even with `OPENAI_API_KEY` set, until piplon has a recording of OpenAI's API.
+- **Bedrock outside the EU** stays commented out: the inference profile written is an EU one. The model must be enabled for the account; `piplon check` says so if it is not.
+- **With no key found**, every target is commented out and `piplon init` lists the variables to set. It exits 0; the file does not load until a target is uncommented.
+
+Without a config, `piplon run`, `piplon check` and `piplon serve` say to run `piplon init`.
+
 ## How piplon reads it
 
 - **Environment variables.** `${VAR}` is replaced by the variable's value in these fields only: a target's `url`, `model`, `region`, `profile` and `key`, the three `notify` URLs, and `store.path`. Only the `${VAR}` form is read, never `$VAR`. A variable that is unset or empty is an error: piplon never probes with an empty key.

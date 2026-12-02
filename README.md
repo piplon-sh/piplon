@@ -62,7 +62,15 @@ It needs Go 1.26 or later. Release binaries, a Homebrew tap and container images
 
 ## Quick start
 
-The example below is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets. Every field, its default and its limits are in [docs/CONFIG.md](docs/CONFIG.md).
+```sh
+piplon init    # write piplon.yaml for the keys in your environment
+piplon check   # probe each target once
+piplon run     # probe on a schedule
+```
+
+`piplon init` writes a target for each key it finds: `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (compared with the Anthropic target when both are set) and, for Bedrock, AWS credentials with an EU `AWS_REGION`. The file names the variables, never their values, and an existing file is never overwritten: [docs/CONFIG.md](docs/CONFIG.md#start-with-piplon-init) says what it writes.
+
+A fuller config, with a gateway of your own, is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets. Every field, its default and its limits are in [docs/CONFIG.md](docs/CONFIG.md).
 
 ```yaml
 # piplon.yaml

@@ -1,0 +1,6 @@
+Wrote piplon.yaml with 1 target:
+  bedrock-eu-central-1 AWS credentials from the default chain
+Next, probe each target once:
+  piplon check
+Then probe them on a schedule:
+  piplon run
