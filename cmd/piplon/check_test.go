@@ -72,7 +72,7 @@ func checkConfig(t *testing.T, urls map[string]string, names ...string) string {
 		if strings.HasPrefix(name, "unset") {
 			key = "${PIPLON_UNSET_KEY}"
 		}
-		cfg += fmt.Sprintf("  - name: %s\n    format: anthropic\n    url: %s\n    model: claude-sonnet-4-5\n    key: %s\n", name, urls[name], key)
+		cfg += fmt.Sprintf("  - name: %s\n    format: anthropic\n    url: %s\n    model: claude-haiku-5-5\n    key: %s\n", name, urls[name], key)
 	}
 	path := filepath.Join(t.TempDir(), "piplon.yaml")
 	if err := os.WriteFile(path, []byte(cfg), 0o600); err != nil {
@@ -250,7 +250,7 @@ func TestCheckInterrupted(t *testing.T) {
 func goldenReport() *checkReport {
 	at := time.Date(2026, 11, 3, 9, 10, 0, 0, time.UTC)
 	target := func(name string) config.Target {
-		return config.Target{Name: name, Format: "anthropic", Model: "claude-sonnet-4-5", Key: "sk-secret", URL: "https://secret"}
+		return config.Target{Name: name, Format: "anthropic", Model: "claude-haiku-5-5", Key: "sk-secret", URL: "https://secret"}
 	}
 	turn := func(ttft time.Duration, cacheRead int) probe.Turn {
 		return probe.Turn{Start: at, TTFT: ttft, Total: ttft + 300*time.Millisecond, InputTokens: 10, OutputTokens: 3,

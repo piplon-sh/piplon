@@ -4,35 +4,46 @@ Weeks are rough. This is a direction, not a promise.
 
 Rule: ship something runnable every two weeks. An item is done when it is merged, tested, documented, and demoable in ten seconds.
 
-## v0.1: the probe (weeks 1-4)
+## v0.1: the probe (shipped)
 
 Goal: a stranger installs piplon, points it at two providers and a gateway, and within two minutes sees a table, a Prometheus endpoint, and gets a Slack message when a key is wrong.
 
+Released as `v0.1.0` and `v0.1.1` on 2 December 2026.
+
 ### Week 1: foundations
-- [ ] Repo hygiene: CI, lint, release pipeline, templates (this kit)
-- [ ] `cmd/piplon` with cobra: `version`, `run` (stub), `scenario show`
-- [ ] `internal/config`: load `piplon.yaml`, `${VAR}` expansion, validation with precise errors
-- [ ] `internal/scenario`: parse `scenarios/standard-v1.yaml`, typed struct, golden test
-- [ ] `internal/store`: SQLite open/migrate, `samples` table, insert + query, retention job
+- [x] Repo hygiene: CI, lint, release pipeline, templates
+- [x] `cmd/piplon` with cobra: `version`, `run`, `scenario show`
+- [x] `internal/config`: load `piplon.yaml`, `${VAR}` expansion, validation with precise errors
+- [x] `internal/scenario`: parse the scenario file, typed struct, golden test (`standard-v2`, which replaced `standard-v1`)
+- [x] `internal/store`: SQLite open/migrate, `samples` table, insert + query, retention job
 
 ### Week 2: the probe
-- [ ] `internal/probe`: Probe interface, scheduler with jitter and concurrency limit, budget estimator
-- [ ] Adapters: `anthropic` (Messages API, streaming), `openai` (chat completions, streaming; covers OpenAI, OpenRouter, Groq, Together, LiteLLM, vLLM, Ollama-OpenAI)
-- [ ] Measurements: TTFT (first content delta), tokens/s, total, status, provider error code, stream cut detection, cache fields on turns 2-3
-- [ ] Replay tests from recorded fixtures, no network in tests
-- [ ] `piplon run` prints a live table (lipgloss)
+- [x] `internal/probe`: Probe interface, scheduler with jitter and concurrency limit, budget estimator
+- [x] Adapters: `anthropic` (Messages API, streaming), `openai` (chat completions, streaming; covers OpenAI, OpenRouter, Groq, Together, LiteLLM, vLLM, Ollama-OpenAI)
+- [x] Measurements: TTFT (first content delta), tokens/s, total, status, provider error code, stream cut detection, cache fields on turns 2-3
+- [x] Replay tests from recorded fixtures, no network in tests
+- [x] `piplon run` prints a live table (lipgloss)
 
 ### Week 3: cache, analysis, alerts
 - [x] `compare_with`: direct vs gateway diff on cache and TTFT
-- [ ] `internal/analyze`: baseline per target × hour × weekday (needs 24 h; hard failures alert immediately), states `ok | slow | errors | down | cache_miss | gone`, incident open/close with hysteresis (3 samples), probable-cause strings
-- [ ] `internal/notify`: Slack + generic webhook first, then Discord, email, PagerDuty. Dedupe per incident
-- [ ] Adapters: `bedrock` (SigV4, converse-stream), `google` (Gemini generateContent stream)
+- [x] `internal/analyze`: baseline per target × hour × weekday (needs 24 h; hard failures alert immediately), states `ok | slow | errors | down | cache_miss | gone`, incident open/close with hysteresis (3 samples), probable-cause strings
+- [x] `internal/notify`: Slack, Discord and a generic webhook, each incident event queued once per channel
+- [x] Adapter: `bedrock` (SigV4, converse-stream)
 
 ### Week 4: v0.1 release
-- [ ] `piplon serve`: `/metrics`, `/healthz`, `/readyz`, `/api/v1/targets`, `/api/v1/incidents`, minimal HTML dashboard (server-rendered, htmx)
-- [ ] `piplon check`: one-shot, thresholds, exit codes, JSON output: the CI gate
-- [ ] Docs: README final, `docs/CONFIG.md`, `docs/OUTPUTS.md`, `docs/RUNNING.md` (laptop, systemd, Docker, Kubernetes Deployment + ServiceMonitor)
-- [ ] Release: tag `v0.1.0`, goreleaser, Homebrew tap `piplon-sh/homebrew-tap`, cosign, SBOM, container image on GHCR
+- [x] `piplon serve`: `/metrics`, `/healthz`, `/readyz`, `/api/v1/targets`, `/api/v1/incidents`, minimal HTML dashboard (server-rendered, htmx)
+- [x] `piplon check`: one-shot, thresholds, exit codes, JSON output: the CI gate
+- [x] `piplon init`: writes a `piplon.yaml` for the keys found in the environment
+- [x] Docs: README, `docs/CONFIG.md`, `docs/OUTPUTS.md`, `docs/RUNNING.md` (laptop, systemd, Docker, Kubernetes Deployment + ServiceMonitor)
+- [x] Release: goreleaser, Homebrew tap `piplon-sh/homebrew-tap`, cosign, SBOM, container image on GHCR
+
+### Moved out of v0.1, not yet scheduled
+- [ ] Email and PagerDuty notifications ([#53](https://github.com/piplon-sh/piplon/issues/53), [#52](https://github.com/piplon-sh/piplon/issues/52))
+- [ ] Adapter: `google` (Gemini generateContent stream) ([#66](https://github.com/piplon-sh/piplon/issues/66))
+- [ ] One alert when a direct target and its gateway fail together ([#63](https://github.com/piplon-sh/piplon/issues/63))
+- [ ] Read the cost a gateway returns instead of estimating it ([#75](https://github.com/piplon-sh/piplon/issues/75))
+- [ ] Interactive `piplon init` ([#92](https://github.com/piplon-sh/piplon/issues/92))
+- [ ] Release pipeline: release notes after an `-rc` tag ([#91](https://github.com/piplon-sh/piplon/issues/91)), `homebrew_casks` instead of `brews` ([#93](https://github.com/piplon-sh/piplon/issues/93))
 
 ## v0.2: the map (weeks 5-8)
 

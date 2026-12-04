@@ -11,7 +11,7 @@ Every field used below is in [CONFIG.md](CONFIG.md), and what piplon writes in [
 
 ## What was checked, and what was not
 
-Read this before relying on a section. What names a release was checked on its release candidates, `0.1.0-rc.1` and `0.1.0-rc.2`, built by the same workflow and configuration as `0.1.0`.
+Read this before relying on a section. What names a release was checked on its release candidates, `0.1.0-rc.1` and `0.1.0-rc.2`, built by the same workflow and configuration as `0.1.0`, and on `0.1.1` where a row says so.
 
 | | Checked end to end | How |
 |---|---|---|
@@ -24,8 +24,8 @@ Read this before relying on a section. What names a release was checked on its r
 | IRSA for Bedrock on EKS | **no** | not run on EKS; the IAM policy and the annotation follow the AWS documentation, not a test |
 | EKS Pod Identity | **no** | mentioned only |
 | systemd unit | **no** | not run on a Linux host; check it with `systemd-analyze verify piplon.service` |
-| Published images | yes | `0.1.0-rc.1` pulled without logging in; `piplon version` run on linux/amd64 and linux/arm64 |
-| Release binaries | yes, for darwin/arm64 | `0.1.0-rc.1`: the README commands run as written, from download to `piplon version`; the other archives checked against the signed checksums only |
+| Published images | yes | `0.1.0-rc.1` pulled without logging in; `piplon version` run on linux/amd64 and linux/arm64. The `0.1.1` image index, read without logging in, lists linux/amd64 and linux/arm64; that image was not run |
+| Release binaries | yes, for darwin/arm64 and linux/amd64 | `0.1.0-rc.1`: the README commands run as written, from download to `piplon version`; the other archives checked against the signed checksums only. `0.1.1` on linux/amd64: the archive matches `checksums.txt` (its cosign signature was not checked), `piplon version` and `piplon -v` name `0.1.1`, and in an empty directory with no key set, `piplon run` says to run `piplon init`, `piplon init` writes every target commented out (exit 0), and a second `piplon init` refuses to overwrite it (exit 1) |
 | Homebrew tap | yes, for macOS arm64 | with Homebrew 7.0 on macOS arm64, without a prior `brew trust`: `brew install piplon-sh/tap/piplon` of `0.1.0-rc.1`, then `brew upgrade` to `0.1.0-rc.2`; `piplon version` runs, with no Gatekeeper prompt; the formula's URLs and sha256 match the release. Not run on Linux |
 
 ## On a laptop

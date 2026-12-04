@@ -23,7 +23,7 @@ targets:
   - name: anthropic-direct
     format: anthropic
     url: https://api.anthropic.com
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${ANTHROPIC_API_KEY}
 `
 
@@ -90,18 +90,18 @@ targets:
   - name: anthropic-direct
     format: anthropic
     url: https://api.anthropic.com
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${ANTHROPIC_API_KEY}
   - name: anthropic-via-gateway
     format: openai
     url: https://litellm.internal/v1
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${LITELLM_KEY}
     compare_with: anthropic-direct
   - name: bedrock-eu-west-1
     format: bedrock
     region: eu-west-1
-    model: anthropic.claude-sonnet-4-5
+    model: eu.anthropic.claude-sonnet-4-6
     interval: 5m
 notify:
   slack: ${SLACK_WEBHOOK}
@@ -462,12 +462,12 @@ targets:
   - name: anthropic-direct
     format: anthropic
     url: https://api.anthropic.com
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${ANTHROPIC_API_KEY}
   - name: via-gateway
     format: openai
     url: ${GATEWAY_URL}
-    model: claude-sonnet-4-5
+    model: claude-haiku-5-5
     key: ${GATEWAY_KEY}
     compare_with: anthropic-direct
 `

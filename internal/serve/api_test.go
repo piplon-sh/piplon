@@ -26,7 +26,7 @@ func apiHandler(t *testing.T, db store.Store, now *time.Time) http.Handler {
 	t.Helper()
 	opts := options(now)
 	opts.Targets = append(opts.Targets, config.Target{Name: "c", Price: &config.DefaultPrice})
-	formats := map[string][2]string{"a": {"anthropic", "claude-sonnet-4-5"}, "b": {"openai", "gpt-4.1"}, "c": {"ollama", "llama3.2"}}
+	formats := map[string][2]string{"a": {"anthropic", "claude-haiku-5-5"}, "b": {"openai", "gpt-4.1"}, "c": {"ollama", "llama3.2"}}
 	for i := range opts.Targets {
 		f := formats[opts.Targets[i].Name]
 		opts.Targets[i].Format, opts.Targets[i].Model = f[0], f[1]

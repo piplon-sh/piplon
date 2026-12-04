@@ -9,7 +9,7 @@
     {
       "name": "a",
       "format": "anthropic",
-      "model": "claude-sonnet-4-5",
+      "model": "claude-haiku-5-5",
       "scenario": "standard-v2",
       "state": "ok",
       "since": "2026-11-02T07:14:00Z",

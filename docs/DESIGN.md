@@ -31,6 +31,8 @@ One accent. Colour carries state only; never decoration. Every state has a text 
 
 ## Status page structure (piplon.sh and `piplon serve`)
 
+piplon.sh is planned for v0.2 and does not exist yet. The local dashboard of `piplon serve` has no map and no ranking: it follows the parts below that apply to one node.
+
 1. Top bar: mark + wordmark, nav (Status · Providers · Cache · Deprecations · Network · Docs), mono clock "14:31 UTC · updated 12 s ago", one CTA "Run a probe".
 2. Status banner (only when something is wrong): "Anthropic is degraded in Asia-Pacific" + one-sentence measurement + "since 14:05 UTC". Otherwise: "All providers operating normally" in a quiet card.
 3. Map card: dot-matrix world map, probes as dots (official = larger, community = 60 % opacity), state colour, labels with the key number (TTFT or error %). Legend in the card footer.
@@ -51,4 +53,4 @@ One accent. Colour carries state only; never decoration. Every state has a text 
 ## Screenshots and GIFs
 
 - Recorded with VHS (`docs/tapes/*.tape`), Ghostty-like theme (Catppuccin Mocha), JetBrains Mono 14, 100 × 28 cells, 1.6 s initial pause, 2 s final hold.
-- No real keys, no client names, no history. Use the `demo/` config with `PIPLON_DEMO=1` which replays fixtures.
+- No real keys, no client names, no history. A demo mode that replays fixtures is planned; there is no `docs/tapes/` or `demo/` yet.
