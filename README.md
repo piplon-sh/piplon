@@ -206,12 +206,12 @@ None of this exists yet; it is the plan, in [docs/ROADMAP.md](docs/ROADMAP.md), 
 - **More notification channels**: email and PagerDuty.
 - **More providers**: Google Gemini ([#66](https://github.com/piplon-sh/piplon/issues/66)).
 - **OpenTelemetry export** (OTLP) and a Grafana dashboard, in v0.3.
-- **The public map**: `piplon agent --join` will push hourly aggregates, never keys, prompts or raw samples, to piplon.sh, a world map of probes, provider reliability and incidents, in v0.2.
+- **The public map**: `piplon agent --join` will push hourly aggregates, never keys, prompts or raw samples, to piplon.sh, a world map of probes, provider reliability and incidents, in v0.4.
 - **Measured costs**: the figures in [What it costs](#what-it-costs) will be replaced by the cost of a day of real probing.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ENGINEERING.md](docs/ENGINEERING.md). Short version: v0.1 is the probe + store + alerts + CI check. v0.2 is the public map and community probes.
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ENGINEERING.md](docs/ENGINEERING.md). Short version: v0.1 is the probe, the store, the alerts and the CI check. v0.2 makes every number measured or checked. v0.3 adds depth: model mismatch, cache expiry, deprecations, more scenarios. v0.4 is the public map and community probes.
 
 ## Contributing
 

@@ -37,17 +37,31 @@ Released as `v0.1.0` and `v0.1.1` on 2 December 2026.
 - [x] Docs: README, `docs/CONFIG.md`, `docs/OUTPUTS.md`, `docs/RUNNING.md` (laptop, systemd, Docker, Kubernetes Deployment + ServiceMonitor)
 - [x] Release: goreleaser, Homebrew tap `piplon-sh/homebrew-tap`, cosign, SBOM, container image on GHCR
 
-### Moved out of v0.1, not yet scheduled
-- [ ] Email and PagerDuty notifications ([#53](https://github.com/piplon-sh/piplon/issues/53), [#52](https://github.com/piplon-sh/piplon/issues/52))
-- [ ] Adapter: `google` (Gemini generateContent stream) ([#66](https://github.com/piplon-sh/piplon/issues/66))
+## v0.2: numbers you can trust
+
+Goal: every number piplon shows is measured, explained or checked, never assumed. Each item ends with something a reader sees in ten seconds: a figure, a table line, an alert.
+
+- [ ] Measured costs: a day of real probing replaces the computed costs in the README
+- [ ] Check the Bedrock price of `eu.anthropic.claude-sonnet-4-6` on the AWS pricing page ([#81](https://github.com/piplon-sh/piplon/issues/81))
+- [ ] Read the cost a gateway returns (`usage.cost`) instead of estimating it ([#75](https://github.com/piplon-sh/piplon/issues/75))
+- [ ] Say when an answer stopped on the output token limit ([#103](https://github.com/piplon-sh/piplon/issues/103))
 - [ ] One alert when a direct target and its gateway fail together ([#63](https://github.com/piplon-sh/piplon/issues/63))
-- [ ] Read the cost a gateway returns instead of estimating it ([#75](https://github.com/piplon-sh/piplon/issues/75))
 - [ ] Interactive `piplon init` ([#92](https://github.com/piplon-sh/piplon/issues/92))
 - [ ] Release pipeline: release notes after an `-rc` tag ([#91](https://github.com/piplon-sh/piplon/issues/91)), `homebrew_casks` instead of `brews` ([#93](https://github.com/piplon-sh/piplon/issues/93))
 
-## v0.2: the map (weeks 5-8)
+## v0.3: depth
 
-Goal: piplon.sh shows a world map with 3 official probes and the first community probes.
+- [ ] Alert when the served model differs from the requested one ([#102](https://github.com/piplon-sh/piplon/issues/102))
+- [ ] Measure what an expired prompt cache costs: a cache TTL scenario ([#101](https://github.com/piplon-sh/piplon/issues/101))
+- [ ] Deprecation watch: model list diffing per provider, "sunset in N days" in the table
+- [ ] More scenarios: `long-context-v1`, `tools-heavy-v1`, `vision-v1`; scenario versioning rules documented
+- [ ] OTLP export, Grafana dashboard JSON in `contrib/`
+- [ ] Helm chart in `piplon-sh/charts`
+- [ ] Hosted option design doc (team alerts, retention, SSO): the first thing that could be paid; code stays Apache-2.0
+
+## v0.4: the map
+
+Goal: piplon.sh shows a world map with 3 official probes and the first community probes. It comes after v0.2 so that the map shows numbers already checked. A design document comes before any code.
 
 - [ ] `piplon agent --join`: outbound-only push of hourly aggregates (no keys, no prompts, no raw samples), token enrolment, region label
 - [ ] Central: Postgres (Timescale later), ingest API, dedupe, abuse limits
@@ -56,13 +70,10 @@ Goal: piplon.sh shows a world map with 3 official probes and the first community
 - [ ] Sponsors button, Open Collective, "sponsor a probe city"
 - [ ] light-v1 scenario: 1 turn, ~300 tokens, availability and latency only, about 1 USD/month per target on a Haiku-class model every 15 min
 
-## v0.3: depth (weeks 9-13)
+## Not yet scheduled
 
-- [ ] Deprecation watch: model list diffing per provider, "sunset in N days" in the table
-- [ ] More scenarios: `long-context-v1`, `tools-heavy-v1`, `vision-v1`; scenario versioning rules documented
-- [ ] OTLP export, Grafana dashboard JSON in `contrib/`
-- [ ] Helm chart in `piplon-sh/charts`
-- [ ] Hosted option design doc (team alerts, retention, SSO): the first thing that could be paid; code stays Apache-2.0
+- [ ] Email and PagerDuty notifications ([#53](https://github.com/piplon-sh/piplon/issues/53), [#52](https://github.com/piplon-sh/piplon/issues/52))
+- [ ] Adapter: `google` (Gemini generateContent stream) ([#66](https://github.com/piplon-sh/piplon/issues/66))
 
 ## Explicitly not planned
 
