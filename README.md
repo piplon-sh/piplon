@@ -172,13 +172,16 @@ target anthropic-via-gateway: compared with anthropic-direct, which marks the pr
 
 ## What it costs
 
-Probes are real requests, so they cost tokens. With `standard-v2` (about 2 000 input tokens per turn, 3 turns), a Claude Haiku 5.5 target costs about **0.03 to 0.88 USD per day**, depending on the interval and on whether the prompt cache is read:
+Probes are real requests, so they cost tokens. Measured over 24 hours on 7 and 8 December 2026, with `standard-v2` every 5 minutes (the default) on Claude Haiku 5.5, 294 probes per target, a target costs about **0.02 USD per day**:
 
-| Model | every 15 min | every 5 min (default) | every 60 s |
-|---|---|---|---|
-| Haiku 5.5 | 0.03 – 0.06 | 0.09 – 0.18 | 0.11 – 0.88 |
+| Target | USD per day | Checked against |
+|---|---|---|
+| Anthropic API, direct | 0.021 | the token counts the Anthropic Console shows for the same key: equal within 0.3 %, the difference being one `piplon check`, which piplon does not store |
+| Through OpenRouter | 0.024 | the spend OpenRouter shows for the same key: 0.0249 USD over the two days, within 2 % of piplon's own estimate |
 
-USD per target per day. These figures are computed, not measured, and will be replaced by the cost of a day of real probing. They come from the token counts of a real recording (`internal/probe/testdata/anthropic/recorded`: a prompt prefix of 1 992 tokens, 4 to 42 other input tokens and 4 or 5 output tokens per turn), at Anthropic's list prices for Claude Haiku 5.5 on prompts under 100 000 tokens. The low end is with the prompt cache, written on turn 1 and read on turns 2 and 3, and also read on turn 1 at 60 s while it is still warm; at 5 min it may have expired, so the figure counts a write. The high end is without caching, for example through a gateway that drops cache markers. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages (the example's Bedrock price is [#81](https://github.com/piplon-sh/piplon/issues/81)).
+It is that low because about 1 990 of the 2 000 or so input tokens of each turn are a prefix read from the prompt cache, at a tenth of the input price. On the direct path each read restarts the cache's 5-minute lifetime, so at a 5-minute interval it never expired in 24 hours: no cache write at all. Through OpenRouter the same requests wrote the cache 15 times in 294 probes, which is most of its extra cost.
+
+Other intervals were not measured. Computed from the same token counts at Anthropic's list prices for Claude Haiku 5.5, a target costs about 0.03 to 0.06 USD per day every 15 minutes, where the cache can expire between probes, and about 0.11 USD every 60 s. Without prompt caching, for example through a gateway that drops cache markers, it costs up to 0.18 USD per day every 5 minutes and 0.88 USD every 60 s. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages (the example's Bedrock price is [#81](https://github.com/piplon-sh/piplon/issues/81)).
 
 A Haiku-class model is enough to watch availability, latency and prompt caching: the recording shows Claude Haiku 5.5 reading the cache on turns 2 and 3. A target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
 
@@ -207,7 +210,6 @@ None of this exists yet; it is the plan, in [docs/ROADMAP.md](docs/ROADMAP.md), 
 - **More providers**: Google Gemini ([#66](https://github.com/piplon-sh/piplon/issues/66)).
 - **OpenTelemetry export** (OTLP) and a Grafana dashboard, in v0.3.
 - **The public map**: `piplon agent --join` will push hourly aggregates, never keys, prompts or raw samples, to piplon.sh, a world map of probes, provider reliability and incidents, in v0.4.
-- **Measured costs**: the figures in [What it costs](#what-it-costs) will be replaced by the cost of a day of real probing.
 
 ## Roadmap
 
