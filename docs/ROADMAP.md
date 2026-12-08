@@ -41,7 +41,7 @@ Released as `v0.1.0` and `v0.1.1` on 2 December 2026.
 
 Goal: every number piplon shows is measured, explained or checked, never assumed. Each item ends with something a reader sees in ten seconds: a figure, a table line, an alert.
 
-- [ ] Measured costs: a day of real probing replaces the computed costs in the README
+- [x] Measured costs: a day of real probing replaces the computed costs in the README
 - [ ] Check the Bedrock price of `eu.anthropic.claude-sonnet-4-6` on the AWS pricing page ([#81](https://github.com/piplon-sh/piplon/issues/81))
 - [ ] Read the cost a gateway returns (`usage.cost`) instead of estimating it ([#75](https://github.com/piplon-sh/piplon/issues/75))
 - [ ] Say when an answer stopped on the output token limit ([#103](https://github.com/piplon-sh/piplon/issues/103))
