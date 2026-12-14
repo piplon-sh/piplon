@@ -1,0 +1,52 @@
+{
+  "schema": "piplon.aggregate.v1",
+  "agent": {
+    "version": "0.4.0",
+    "city": "Frankfurt",
+    "country": "DE"
+  },
+  "hour": "2026-12-14T10:00:00Z",
+  "targets": [
+    {
+      "endpoint": "anthropic",
+      "model": "claude-sonnet-4-6",
+      "scenario": "standard-v2",
+      "probes": 12,
+      "ok": 10,
+      "errors": {
+        "overloaded": 2
+      },
+      "ttft_ms": {
+        "p50": 612,
+        "p90": 1048
+      },
+      "cache": {
+        "expected": 12,
+        "hit": 12
+      },
+      "incidents": [
+        {
+          "state": "errors",
+          "opened": "2026-12-14T10:23:00Z",
+          "closed": "2026-12-14T10:41:00Z"
+        }
+      ]
+    },
+    {
+      "endpoint": "bedrock",
+      "model": "eu.anthropic.claude-sonnet-4-6",
+      "region": "eu-central-1",
+      "scenario": "standard-v2",
+      "probes": 12,
+      "ok": 12,
+      "ttft_ms": {
+        "p50": 704,
+        "p90": 931
+      },
+      "cache": {
+        "expected": 12,
+        "hit": 11
+      }
+    }
+  ]
+}

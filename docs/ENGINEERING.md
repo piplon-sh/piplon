@@ -12,6 +12,7 @@ internal/probe/        one probe = one scenario against one target; adapters (an
 internal/store/        SQLite, migrations, raw samples, incidents, target states, notification outbox, retention
 internal/analyze/      baselines, state machine, incident open/close, probable cause, direct vs gateway comparison
 internal/notify/       Slack, Discord, generic webhook
+internal/aggregate/    the report piplon agent --join will send to the map: type, validation, golden (docs/AGENT.md)
 internal/serve/        local HTTP: dashboard, /metrics, /api/v1, /healthz, /readyz
 internal/version/      the version printed by -v and piplon version
 scenarios/             shipped scenario files, embedded in the binary; a change in content is a new version
@@ -22,7 +23,7 @@ docs/                  this folder, and the tests that keep it true
 
 Data flow: scheduler, probe, sample, store, analyze, incident, notify. `serve` only reads the store.
 
-Planned, not built yet: email and PagerDuty in `internal/notify`, a `google` adapter, and `piplon agent`, the same loop plus an outbound-only push of hourly aggregates (see [ROADMAP.md](ROADMAP.md)).
+Planned, not built yet: email and PagerDuty in `internal/notify`, a `google` adapter, and `piplon agent`, the same loop plus an outbound-only push of hourly aggregates (see [ROADMAP.md](ROADMAP.md)). What it will send is fixed already, in `internal/aggregate` and [AGENT.md](AGENT.md).
 
 ## Decisions that are settled
 
