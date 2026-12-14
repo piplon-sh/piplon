@@ -148,6 +148,8 @@ func TestCauses(t *testing.T) {
 		{Errors, probe.Turn{}, "the answer did not have the expected shape"},
 		{Errors, probe.Turn{Error: "output limit reached while reasoning: 18 of 20 output tokens", HTTPStatus: 200},
 			"the model spent its output tokens reasoning: set reasoning_effort or max_output_tokens for this target"},
+		{Errors, probe.Turn{Error: "output limit reached: 20 of 20 output tokens", HTTPStatus: 200},
+			"the answer was cut at the output token limit before it was complete: raise max_output_tokens for this target"},
 	} {
 		if got := cause(tt.s, tt.t); got != tt.want {
 			t.Errorf("%s %q: got %q, want %q", tt.s, tt.t.Error, got, tt.want)

@@ -32,6 +32,8 @@ func cause(s State, t probe.Turn) string {
 		return "the model declined the scenario"
 	case t.ReasoningLimit():
 		return "the model spent its output tokens reasoning: set reasoning_effort or max_output_tokens for this target"
+	case t.OutputLimit():
+		return "the answer was cut at the output token limit before it was complete: raise max_output_tokens for this target"
 	case t.Error == "":
 		return "the answer did not have the expected shape"
 	case t.SigningFailed():

@@ -21,6 +21,8 @@ them.
 | `turn2.jsonl` | turn 2 answers STILL, reads the prompt cache |
 | `turn3.jsonl` | turn 3 answers DONE, reads the prompt cache |
 | `wrong_answer.jsonl` | a complete stream whose text fails the turn's expectation |
+| `output_limit.jsonl` | the answer is cut by `stopReason: max_tokens` at 20 output tokens before the expected word |
+| `output_limit_met.jsonl` | the answer is cut the same way after the expected word |
 | `stream_exception.jsonl` | a `throttlingException` in the middle of a stream |
 | `stream_error.jsonl` | an event-stream error (`InternalFailure`) in the middle of a stream |
 | `stream_cut.jsonl` | a stream that ends without `messageStop` |

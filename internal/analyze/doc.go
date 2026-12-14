@@ -23,7 +23,8 @@
 // its end of life; never Bedrock's 404 for an account without Anthropic's
 // use case form, where the model exists), down (turn 1 got no answer), errors (a later turn failed, any
 // answer missed its expectation, or a reasoning model ran out of output tokens
-// before answering, which is an answer, so never down), then refused (the model declined: its own
+// before answering, or an answer was cut by the output limit before it met
+// its expectation, both of which are answers, so never down), then refused (the model declined: its own
 // state, neither errors nor down). A probe with no failure is slow when its
 // TTFT exceeds both the usual p95 and 1.5 times the usual p50, else
 // cache_miss when it missed the cache on a target that usually read it in at

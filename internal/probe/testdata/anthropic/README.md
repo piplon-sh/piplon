@@ -11,6 +11,8 @@ next to them in `recorded/`, see below.
 | `turn2.sse` | turn 2 answers STILL, reads the prompt cache |
 | `turn3.sse` | turn 3 answers DONE, reads the prompt cache |
 | `wrong_answer.sse` | a complete stream whose text fails the turn's expectation |
+| `output_limit.sse` | the answer is cut by `stop_reason: max_tokens` at 20 output tokens before the expected word |
+| `output_limit_met.sse` | the answer is cut the same way after the expected word |
 | `stream_error.sse` | an `error` event (overloaded) in the middle of a stream |
 | `tool_use.sse` | the model calls a tool instead of answering in text |
 | `stream_cut.sse` | a stream that ends without `message_stop` |

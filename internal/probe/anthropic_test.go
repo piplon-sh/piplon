@@ -198,3 +198,25 @@ func TestAnthropicMaxOutputTokensReachesTheRequest(t *testing.T) {
 		t.Errorf("request: %s", f.bodies[0])
 	}
 }
+
+func TestAnthropicOutputLimit(t *testing.T) {
+	_, a := newFakeAPI(t, reply{status: 200, fixture: "output_limit.sse"})
+	res := a.Probe(t.Context(), loadScenario(t))
+	if len(res.Turns) != 1 {
+		t.Fatalf("got %d turns, want 1: a cut answer is no history to replay", len(res.Turns))
+	}
+	turn := res.Turns[0]
+	if want := "output limit reached: 20 of 20 output tokens"; turn.Error != want || !turn.OutputLimit() || turn.ReasoningLimit() || turn.ExpectOK {
+		t.Errorf("got Error %q, OutputLimit %v, ExpectOK %v; want %q, true, false", turn.Error, turn.OutputLimit(), turn.ExpectOK, want)
+	}
+}
+
+func TestAnthropicOutputLimitAfterTheExpectationIsASuccess(t *testing.T) {
+	r := okReplies()
+	r[0].fixture = "output_limit_met.sse"
+	_, a := newFakeAPI(t, r...)
+	res := a.Probe(t.Context(), loadScenario(t))
+	if len(res.Turns) != 3 || res.Turns[0].Error != "" || !res.Turns[0].ExpectOK {
+		t.Fatalf("want 3 turns, turn 1 a success, got %+v", res.Turns)
+	}
+}
