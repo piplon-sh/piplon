@@ -33,7 +33,7 @@ func example() Report {
 	closed := at("2026-12-14T10:41:00Z")
 	return Report{
 		Schema: Schema,
-		Agent:  Agent{Version: "0.4.0", City: "Frankfurt", Country: "DE"},
+		Agent:  Agent{Version: "0.2.0", City: "Frankfurt", Country: "DE"},
 		Hour:   at("2026-12-14T10:00:00Z"),
 		Targets: []Target{
 			{

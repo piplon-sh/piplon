@@ -1,6 +1,6 @@
 # What a probe sends to the map
 
-`piplon agent --join` is planned for v0.4 ([ROADMAP.md](ROADMAP.md)) and does not exist yet. This page is its contract: the exact report a probe will push to piplon.sh once an hour, and everything it will never push. The code that checks a report, `internal/aggregate`, exists today, so the hub and the agent can be built against it and this promise cannot drift: a test fails when a field is added to the report without being added here.
+`piplon agent --join` is planned for v0.2 ([ROADMAP.md](ROADMAP.md)) and does not exist yet. This page is its contract: the exact report a probe will push to piplon.sh once an hour, and everything it will never push. The code that checks a report, `internal/aggregate`, exists today, so the hub and the agent can be built against it and this promise cannot drift: a test fails when a field is added to the report without being added here.
 
 ## The short version
 
@@ -15,7 +15,7 @@ Schema `piplon.aggregate.v1`. This is the golden report the tests of `internal/a
 {
   "schema": "piplon.aggregate.v1",
   "agent": {
-    "version": "0.4.0",
+    "version": "0.2.0",
     "city": "Frankfurt",
     "country": "DE"
   },

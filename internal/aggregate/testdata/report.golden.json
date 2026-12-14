@@ -1,7 +1,7 @@
 {
   "schema": "piplon.aggregate.v1",
   "agent": {
-    "version": "0.4.0",
+    "version": "0.2.0",
     "city": "Frankfurt",
     "country": "DE"
   },
