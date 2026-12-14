@@ -40,12 +40,12 @@ Anywhere else (systemd, Docker, a pipe), `piplon run` writes one JSON line per p
 
 <!-- golden: cmd/piplon/testdata/log_lines.golden.txt -->
 ```json
-{"time":"2026-11-03T09:00:00.000000000Z","level":"INFO","msg":"probe done","target":"anthropic-direct","scenario":"standard-v2","probe_id":"anthropic-direct-1793696400000000000","turns":3,"expect_ok":true,"ttft_ms":412,"cost_usd":0.0003}
-{"time":"2026-11-03T09:00:00.000000000Z","level":"WARN","msg":"probe failed","target":"openai-direct","scenario":"standard-v2","probe_id":"openai-direct-1793696400000000000","turns":1,"expect_ok":false,"ttft_ms":0,"cost_usd":0,"turn":1,"http_status":401,"err":"http 401: invalid_api_key: Incorrect API key provided"}
+{"time":"2026-11-03T09:00:00.000000000Z","level":"INFO","msg":"probe done","target":"anthropic-direct","scenario":"standard-v2","probe_id":"anthropic-direct-1793696400000000000","turns":3,"expect_ok":true,"ttft_ms":412,"cost_usd":0.0003,"cost_reported":false}
+{"time":"2026-11-03T09:00:00.000000000Z","level":"WARN","msg":"probe failed","target":"openai-direct","scenario":"standard-v2","probe_id":"openai-direct-1793696400000000000","turns":1,"expect_ok":false,"ttft_ms":0,"cost_usd":0,"cost_reported":false,"turn":1,"http_status":401,"err":"http 401: invalid_api_key: Incorrect API key provided"}
 {"time":"2026-11-03T09:00:00.000000000Z","level":"WARN","msg":"probe skipped","target":"bedrock-eu-west-1","scenario":"standard-v2","reason":"budget"}
 ```
 
-`probe done` and `probe failed` carry the probe's ID, its turns, whether every answer met its expectation, the TTFT of turn 1 and what the probe cost; `probe failed` adds the failing turn, its HTTP status (0 when no answer came) and the error. `probe skipped` gives the reason, `budget` or `overlap`. State changes and incident events are logged too. Keys never appear in a log.
+`probe done` and `probe failed` carry the probe's ID, its turns, whether every answer met its expectation, the TTFT of turn 1, what the probe cost, and `cost_reported`: true when the gateway reported what every turn cost (OpenRouter's `usage.cost`), false when the cost was priced from the tokens at the target's `price`; `probe failed` adds the failing turn, its HTTP status (0 when no answer came) and the error. `probe skipped` gives the reason, `budget` or `overlap`. State changes and incident events are logged too. Keys never appear in a log.
 
 ## `piplon check`
 
@@ -63,7 +63,7 @@ openai-direct      FAIL    down   -         -      0.0000 USD  the key was rejec
 2 of 3 targets failed · 0.0142 USD · exit 1
 ```
 
-With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, the verdict, the cost, and per target its state, cause, TTFT, cache, cost, attempts, failures and every turn.
+With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, the verdict, the cost, and per target its state, cause, TTFT, cache, cost, attempts, failures and every turn. `cost_reported` says whether a target's `cost_usd` is what its gateway reported for every turn or was priced, at least in part, from tokens; each turn's `reported_cost_usd` is the gateway's figure, null when it gave none.
 
 <details>
 <summary>The JSON document</summary>
@@ -96,6 +96,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
       "ttft_seconds": 0.39,
       "cache": "hit",
       "cost_usd": 0.0071,
+      "cost_reported": false,
       "attempts": 1,
       "failures": [],
       "turns": [
@@ -110,6 +111,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": true,
+          "reported_cost_usd": null,
           "error": null
         },
         {
@@ -123,6 +125,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": true,
+          "reported_cost_usd": null,
           "error": null
         },
         {
@@ -136,6 +139,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": true,
+          "reported_cost_usd": null,
           "error": null
         }
       ]
@@ -151,6 +155,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
       "ttft_seconds": 2.84,
       "cache": "hit",
       "cost_usd": 0.0071,
+      "cost_reported": false,
       "attempts": 1,
       "failures": [
         "TTFT 2840 ms above 2000 ms"
@@ -167,6 +172,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": true,
+          "reported_cost_usd": null,
           "error": null
         },
         {
@@ -180,6 +186,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": true,
+          "reported_cost_usd": null,
           "error": null
         },
         {
@@ -193,6 +200,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": true,
+          "reported_cost_usd": null,
           "error": null
         }
       ]
@@ -208,6 +216,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
       "ttft_seconds": null,
       "cache": null,
       "cost_usd": 0,
+      "cost_reported": false,
       "attempts": 1,
       "failures": [
         "down: the key was rejected"
@@ -224,6 +233,7 @@ With `--json`, the same pass as a `piplon.check.v1` document: the thresholds, th
           "cache_write_tokens": 0,
           "stream_cut": false,
           "expect_ok": false,
+          "reported_cost_usd": null,
           "error": "http 401: authentication_error: invalid x-api-key"
         }
       ]

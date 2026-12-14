@@ -31,6 +31,8 @@ type Sample struct {
 	CacheReadTokens  int
 	CacheWriteTokens int
 	ExpectOK         bool
+	CostUSD          float64 // what the provider said the turn cost, when CostReported
+	CostReported     bool    // stored as a NULL cost_usd when false
 }
 
 // Query selects samples. Zero fields do not filter. Since is inclusive and
@@ -107,8 +109,8 @@ func (db *DB) Ping(ctx context.Context) error {
 const insertSQL = `INSERT INTO samples (
 	probe_id, ts_ms, target, scenario, turn, ttft_us, total_us,
 	input_tokens, output_tokens, http_status, provider_error, error,
-	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok, cycle
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok, cycle, cost_usd
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 // Insert writes all samples in one transaction: all or none.
 func (db *DB) Insert(ctx context.Context, samples ...Sample) error {
@@ -130,7 +132,8 @@ func (db *DB) Insert(ctx context.Context, samples ...Sample) error {
 		_, err := stmt.ExecContext(ctx,
 			s.ProbeID, s.Time.UnixMilli(), s.Target, s.Scenario, s.Turn, ttft, s.Total.Microseconds(),
 			s.InputTokens, s.OutputTokens, s.HTTPStatus, s.ProviderError, s.Error,
-			s.StreamCut, s.CacheReadTokens, s.CacheWriteTokens, s.ExpectOK, s.Cycle)
+			s.StreamCut, s.CacheReadTokens, s.CacheWriteTokens, s.ExpectOK, s.Cycle,
+			sql.NullFloat64{Float64: s.CostUSD, Valid: s.CostReported})
 		if err != nil {
 			return fmt.Errorf("insert %s turn %d: %w", s.Target, s.Turn, err)
 		}
@@ -168,7 +171,7 @@ func (db *DB) Samples(ctx context.Context, q Query) ([]Sample, error) {
 
 const selectSamples = `SELECT id, probe_id, ts_ms, target, scenario, turn, ttft_us, total_us,
 	input_tokens, output_tokens, http_status, provider_error, error,
-	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok, cycle FROM samples`
+	stream_cut, cache_read_tokens, cache_write_tokens, expect_ok, cycle, cost_usd FROM samples`
 
 // SamplesAfter returns the samples whose ID is above id, in ID order. A
 // probe's turns are inserted in one transaction, so a probe is either
@@ -208,9 +211,11 @@ func scanSample(rows *sql.Rows) (Sample, error) {
 	var s Sample
 	var tsMS, totalUS int64
 	var ttftUS sql.NullInt64
+	var costUSD sql.NullFloat64
 	err := rows.Scan(&s.ID, &s.ProbeID, &tsMS, &s.Target, &s.Scenario, &s.Turn, &ttftUS, &totalUS,
 		&s.InputTokens, &s.OutputTokens, &s.HTTPStatus, &s.ProviderError, &s.Error,
-		&s.StreamCut, &s.CacheReadTokens, &s.CacheWriteTokens, &s.ExpectOK, &s.Cycle)
+		&s.StreamCut, &s.CacheReadTokens, &s.CacheWriteTokens, &s.ExpectOK, &s.Cycle, &costUSD)
+	s.CostUSD, s.CostReported = costUSD.Float64, costUSD.Valid
 	s.Time = time.UnixMilli(tsMS).UTC()
 	s.TTFT = time.Duration(ttftUS.Int64) * time.Microsecond
 	s.Total = time.Duration(totalUS) * time.Microsecond

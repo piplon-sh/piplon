@@ -1,0 +1,10 @@
+data: {"id":"gen-fixture-6","object":"chat.completion.chunk","created":1761000000,"model":"anthropic/claude-haiku-5.5","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"gen-fixture-6","object":"chat.completion.chunk","created":1761000000,"model":"anthropic/claude-haiku-5.5","choices":[{"index":0,"delta":{"content":"READY"},"finish_reason":null}]}
+
+data: {"id":"gen-fixture-6","object":"chat.completion.chunk","created":1761000000,"model":"anthropic/claude-haiku-5.5","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"gen-fixture-6","object":"chat.completion.chunk","created":1761000000,"model":"anthropic/claude-haiku-5.5","choices":[],"usage":{"prompt_tokens":1996,"completion_tokens":4,"total_tokens":2000,"cost":1.25e-05,"is_byok":true,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":1992},"cost_details":{"upstream_inference_cost":0.00025,"upstream_inference_prompt_cost":0.000248,"upstream_inference_completions_cost":2e-06}}}
+
+data: [DONE]
+

@@ -233,7 +233,7 @@ func record(ctx context.Context, db store.Store, log *slog.Logger, o probe.Outco
 		expectOK = expectOK && t.ExpectOK
 	}
 	attrs = append(attrs, "probe_id", o.ProbeID, "turns", len(o.Turns), "expect_ok", expectOK,
-		"ttft_ms", o.Turns[0].TTFT.Milliseconds(), "cost_usd", o.CostUSD)
+		"ttft_ms", o.Turns[0].TTFT.Milliseconds(), "cost_usd", o.CostUSD, "cost_reported", probe.CostReported(o.Turns))
 	if last.Error != "" {
 		log.Warn("probe failed", append(attrs, "turn", len(o.Turns), "http_status", last.HTTPStatus, "err", last.Error)...)
 		return

@@ -13,6 +13,7 @@ next to them in `recorded/`, see below.
 | `wrong_answer.sse` | a complete stream whose text fails the turn's expectation |
 | `output_limit.sse` | the answer is cut by `finish_reason: length` at 20 output tokens before the expected word |
 | `output_limit_met.sse` | the answer is cut the same way after the expected word |
+| `cost_byok.sse` | turn 1 through OpenRouter with the user's own provider key (`is_byok: true`): `usage.cost` is the gateway's fee alone, `cost_details.upstream_inference_cost` the provider's charge |
 | `stream_error.sse` | an `error` object sent as a stream chunk |
 | `tool_call.sse` | the model calls a tool instead of answering in text |
 | `content_filter.sse` | the answer stops with `finish_reason: content_filter`, no category |

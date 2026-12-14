@@ -97,7 +97,7 @@ A `bedrock` target takes no `key`: its credentials come from the AWS chain (envi
 
 Without a `price` block, a target is priced at a deliberately high default, so a missing price overestimates the cost rather than overspends: `input: 3.00`, `output: 15.00`, `cache_read: 0.30`, `cache_write: 3.75`. An `ollama` target without one is free, so a local model never stops at the budget. Inside a `price` block, a field left out is 0.
 
-The budget counts what each probe cost at these prices, and reserves a high estimate before each probe is sent. When the day's spend would pass `budget.daily_usd`, probes are skipped until 00:00 UTC and reported as a budget skip, never as an outage.
+The budget counts what each probe cost, and reserves a high estimate at these prices before each probe is sent. A gateway that reports what a request cost, as OpenRouter does in `usage.cost`, is counted at that figure, gateway fees included, and its `price` block then only sizes the reservation; any other target is counted at its price. When the day's spend would pass `budget.daily_usd`, probes are skipped until 00:00 UTC and reported as a budget skip, never as an outage.
 
 ## Comparing a gateway
 

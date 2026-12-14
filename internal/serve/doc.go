@@ -57,7 +57,8 @@
 //   - piplon_notifications{channel, status} (pending, delivered, abandoned)
 //     and piplon_notification_oldest_pending_seconds{channel};
 //   - piplon_budget_daily_usd and piplon_budget_spent_usd, the cost of the
-//     probes stored since 00:00 UTC at the configured prices;
+//     probes stored since 00:00 UTC: the cost a gateway reported for a
+//     turn, else its tokens at the configured price;
 //   - piplon_build_info{version}, always 1;
 //   - piplon_compare_ttft_overhead_seconds{target, compare_with}, for each
 //     target compared with another (compare_with): the median over the last

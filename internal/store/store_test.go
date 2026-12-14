@@ -112,7 +112,8 @@ func TestInsertAndQueryRoundTrip(t *testing.T) {
 	db, _ := openTemp(t)
 	ctx := context.Background()
 	ok := sample("anthropic-direct", t0, 2)
-	ok.Cycle = "anthropic-direct-1" // probed with a gateway; failed below with none
+	ok.Cycle = "anthropic-direct-1"               // probed with a gateway; failed below with none
+	ok.CostUSD, ok.CostReported = 0.0002514, true // reported by the gateway; failed below reported none
 	failed := Sample{
 		ProbeID: "p-fail", Time: t0.Add(time.Second), Target: "anthropic-direct",
 		Scenario: "standard-v1", Turn: 1, Total: 2 * time.Second, HTTPStatus: 529,
@@ -152,6 +153,27 @@ func TestTTFTZeroIsStoredAsNull(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("got %d NULL ttft rows, want 1", n)
+	}
+}
+
+func TestCostIsNullWhenNotReported(t *testing.T) {
+	db, _ := openTemp(t)
+	ctx := context.Background()
+	free, none := sample("free", t0, 1), sample("priced", t0, 1)
+	free.CostReported = true // a free model's reported 0 is a figure, not a missing one
+	if err := db.Insert(ctx, free, none); err != nil {
+		t.Fatal(err)
+	}
+	var nulls int
+	if err := db.sql.QueryRowContext(ctx, "SELECT count(*) FROM samples WHERE cost_usd IS NULL").Scan(&nulls); err != nil {
+		t.Fatal(err)
+	}
+	got, err := db.Samples(ctx, Query{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nulls != 1 || len(got) != 2 || !got[0].CostReported || got[1].CostReported {
+		t.Errorf("got %d NULL costs and %+v; want 1, the free sample reported and the other not", nulls, got)
 	}
 }
 

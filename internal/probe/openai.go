@@ -102,6 +102,15 @@ type openaiChunk struct {
 		CompletionTokensDetails struct {
 			ReasoningTokens int `json:"reasoning_tokens"`
 		} `json:"completion_tokens_details"`
+		// What the request cost in USD, as a gateway such as OpenRouter
+		// reports it. With a key of the user's own (is_byok) it is the
+		// gateway's fee alone, and the provider's charge is
+		// cost_details.upstream_inference_cost.
+		Cost        *float64 `json:"cost"`
+		IsBYOK      bool     `json:"is_byok"`
+		CostDetails struct {
+			UpstreamInferenceCost float64 `json:"upstream_inference_cost"`
+		} `json:"cost_details"`
 	} `json:"usage"`
 	Error *apiError `json:"error"`
 }
@@ -234,6 +243,12 @@ func readOpenAIStream(ctx context.Context, body io.Reader, turn *Turn, wrote fun
 			turn.InputTokens = u.PromptTokens - d.CachedTokens - d.CacheWriteTokens
 			turn.OutputTokens = u.CompletionTokens
 			reasoningTokens = u.CompletionTokensDetails.ReasoningTokens
+			if u.Cost != nil {
+				turn.CostUSD, turn.CostReported = *u.Cost, true
+				if u.IsBYOK {
+					turn.CostUSD += u.CostDetails.UpstreamInferenceCost
+				}
+			}
 		}
 		return true
 	})
