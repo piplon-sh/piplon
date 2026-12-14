@@ -37,6 +37,12 @@ const errRefused = "refused"
 // while the model was still reasoning, before any answer.
 const errReasoningLimit = "output limit reached while reasoning"
 
+// errOutputLimit starts the error of a turn whose answer was cut by the
+// output limit and missed its expectation: "output limit reached: 64 of 64
+// output tokens", the tokens written of the limit asked for. A cut answer
+// that still met its expectation is not an error.
+const errOutputLimit = "output limit reached"
+
 // errSign starts the error of a turn that could not be signed, so nothing
 // was sent: "sign request: aws credentials: …".
 const errSign = "sign request"
@@ -49,6 +55,27 @@ func (t Turn) SigningFailed() bool { return strings.HasPrefix(t.Error, errSign+"
 // model was still reasoning: the target needs a lower reasoning effort or a
 // higher output limit, the provider is not failing.
 func (t Turn) ReasoningLimit() bool { return strings.HasPrefix(t.Error, errReasoningLimit) }
+
+// OutputLimit reports whether the turn's answer was cut by the output limit
+// before it met its expectation: the target needs a higher output limit, the
+// provider is not failing. A reasoning model that ran out before answering
+// is ReasoningLimit instead.
+func (t Turn) OutputLimit() bool { return strings.HasPrefix(t.Error, errOutputLimit+": ") }
+
+// judge sets the turn's ExpectOK from its reply. An answer the reader marked
+// as cut by the output limit (errOutputLimit alone) is an error only when it
+// missed want, so a cut answer that met its expectation stays a success.
+// limit is the output limit the request asked for.
+func judge(t *Turn, reply, want string, limit int) {
+	met := strings.Contains(reply, want)
+	if t.Error == errOutputLimit {
+		t.Error = ""
+		if !met {
+			t.Error = fmt.Sprintf("%s: %d of %d output tokens", errOutputLimit, t.OutputTokens, limit)
+		}
+	}
+	t.ExpectOK = t.Error == "" && met
+}
 
 // Refused reports whether the model declined to answer this turn.
 func (t Turn) Refused() bool {

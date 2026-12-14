@@ -1,0 +1,12 @@
+data: {"id":"chatcmpl-fixture-5","object":"chat.completion.chunk","created":1761000000,"model":"gpt-fixture","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}],"usage":null}
+
+data: {"id":"chatcmpl-fixture-5","object":"chat.completion.chunk","created":1761000000,"model":"gpt-fixture","choices":[{"index":0,"delta":{"content":"Sure. The single word you asked me to reply"},"finish_reason":null}],"usage":null}
+
+data: {"id":"chatcmpl-fixture-5","object":"chat.completion.chunk","created":1761000000,"model":"gpt-fixture","choices":[{"index":0,"delta":{"content":" with, as the instructions say, is the word"},"finish_reason":null}],"usage":null}
+
+data: {"id":"chatcmpl-fixture-5","object":"chat.completion.chunk","created":1761000000,"model":"gpt-fixture","choices":[{"index":0,"delta":{},"finish_reason":"length"}],"usage":null}
+
+data: {"id":"chatcmpl-fixture-5","object":"chat.completion.chunk","created":1761000000,"model":"gpt-fixture","choices":[],"usage":{"prompt_tokens":2013,"completion_tokens":20,"total_tokens":2033,"prompt_tokens_details":{"cached_tokens":0}}}
+
+data: [DONE]
+

@@ -97,7 +97,7 @@ func (a *Anthropic) Probe(ctx context.Context, s *scenario.Scenario) Result {
 		msgs = append(msgs, anthropicMessage{Role: st.Role, Content: []anthropicText{user}})
 		turn, reply := a.turn(ctx, s, msgs)
 		turn.Error = redact(turn.Error, a.Key) // transport errors too
-		turn.ExpectOK = turn.Error == "" && strings.Contains(reply, st.Expect.Contains)
+		judge(&turn, reply, st.Expect.Contains, maxOutput(a.MaxOutputTokens, s))
 		res.Turns = append(res.Turns, turn)
 		if turn.Error != "" {
 			break
@@ -155,7 +155,7 @@ func (a *Anthropic) turn(ctx context.Context, s *scenario.Scenario, msgs []anthr
 func readAnthropicStream(ctx context.Context, body io.Reader, turn *Turn, wrote func() time.Time, key config.Secret) string {
 	var text strings.Builder
 	var gotDelta, done, toolUse, refused bool
-	var category string
+	var category, stopReason string
 	err := readSSE(body, func(_ string, data []byte) bool {
 		var ev anthropicEvent
 		if err := json.Unmarshal(data, &ev); err != nil {
@@ -177,6 +177,9 @@ func readAnthropicStream(ctx context.Context, body io.Reader, turn *Turn, wrote 
 			text.WriteString(ev.Delta.Text)
 		case "message_delta":
 			turn.OutputTokens = ev.Usage.OutputTokens // cumulative
+			if ev.Delta.StopReason != "" {
+				stopReason = ev.Delta.StopReason
+			}
 			if ev.Delta.StopReason == "refusal" {
 				refused, category = true, ev.Delta.StopDetails.Category
 			}
@@ -204,6 +207,8 @@ func readAnthropicStream(ctx context.Context, body io.Reader, turn *Turn, wrote 
 		turn.Error = errToolCall
 	case text.Len() == 0:
 		turn.Error = "empty reply"
+	case stopReason == "max_tokens":
+		turn.Error = errOutputLimit // judged against the expectation by judge
 	}
 	return text.String()
 }

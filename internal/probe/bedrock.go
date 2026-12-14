@@ -107,7 +107,7 @@ func (b *Bedrock) Probe(ctx context.Context, s *scenario.Scenario) Result {
 		msgs = append(msgs, bedrockMessage{Role: st.Role, Content: user})
 		turn, reply := b.turn(ctx, s, msgs)
 		turn.Error = redact(turn.Error, "") // transport and signing errors too
-		turn.ExpectOK = turn.Error == "" && strings.Contains(reply, st.Expect.Contains)
+		judge(&turn, reply, st.Expect.Contains, maxOutput(b.MaxOutputTokens, s))
 		res.Turns = append(res.Turns, turn)
 		if turn.Error != "" {
 			break
@@ -293,6 +293,8 @@ func readBedrockStream(ctx context.Context, body io.Reader, turn *Turn, wrote fu
 		turn.Error = errToolCall
 	case text.Len() == 0:
 		turn.Error = "empty reply"
+	case stopReason == "max_tokens":
+		turn.Error = errOutputLimit // judged against the expectation by judge
 	}
 	return text.String()
 }
