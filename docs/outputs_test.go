@@ -19,10 +19,18 @@ var marker = regexp.MustCompile(`^<!-- golden: ([^ ]+) -->$`)
 // output, so they need no golden.
 var typed = map[string]bool{"sh": true, "sql": true}
 
-// Every output OUTPUTS.md shows is a golden file, which the code's own tests
-// produce and check, so an example cannot drift from what piplon writes.
+// Every output OUTPUTS.md and AGENT.md show is a golden file, which the
+// code's own tests produce and check, so an example cannot drift from what
+// piplon writes or sends.
 func TestOutputsShowTheirGoldens(t *testing.T) {
-	data, err := os.ReadFile("OUTPUTS.md")
+	for _, page := range []string{"OUTPUTS.md", "AGENT.md"} {
+		t.Run(page, func(t *testing.T) { showsGoldens(t, page) })
+	}
+}
+
+func showsGoldens(t *testing.T, page string) {
+	t.Helper()
+	data, err := os.ReadFile(page) //nolint:gosec // a page of this repository
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +61,6 @@ func TestOutputsShowTheirGoldens(t *testing.T) {
 		shown++
 	}
 	if shown == 0 {
-		t.Error("OUTPUTS.md shows no golden")
+		t.Errorf("%s shows no golden", page)
 	}
 }

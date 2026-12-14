@@ -37,9 +37,13 @@ Released as `v0.1.0` and `v0.1.1` on 2 December 2026.
 - [x] Docs: README, `docs/CONFIG.md`, `docs/OUTPUTS.md`, `docs/RUNNING.md` (laptop, systemd, Docker, Kubernetes Deployment + ServiceMonitor)
 - [x] Release: goreleaser, Homebrew tap `piplon-sh/homebrew-tap`, cosign, SBOM, container image on GHCR
 
-## v0.2: numbers you can trust
+## v0.2: numbers you can trust, and the map
 
-Goal: every number piplon shows is measured, explained or checked, never assumed. Each item ends with something a reader sees in ten seconds: a figure, a table line, an alert.
+Goal: every number piplon shows is measured, explained or checked, never assumed, and piplon.sh shows those numbers from probes around the world.
+
+### Numbers you can trust
+
+Each item ends with something a reader sees in ten seconds: a figure, a table line, an alert.
 
 - [x] Measured costs: a day of real probing replaces the computed costs in the README
 - [ ] Check the Bedrock price of `eu.anthropic.claude-sonnet-4-6` on the AWS pricing page ([#81](https://github.com/piplon-sh/piplon/issues/81))
@@ -48,6 +52,18 @@ Goal: every number piplon shows is measured, explained or checked, never assumed
 - [ ] One alert when a direct target and its gateway fail together ([#63](https://github.com/piplon-sh/piplon/issues/63))
 - [ ] Interactive `piplon init` ([#92](https://github.com/piplon-sh/piplon/issues/92))
 - [ ] Release pipeline: release notes after an `-rc` tag ([#91](https://github.com/piplon-sh/piplon/issues/91)), `homebrew_casks` instead of `brews` ([#93](https://github.com/piplon-sh/piplon/issues/93))
+
+### The map
+
+piplon.sh shows a world map with 3 official probes and the first community probes. The numbers above are checked first, so the map shows numbers already trusted. What a probe sends is fixed before the code that sends it.
+
+- [x] The report a probe sends, `piplon.aggregate.v1`: no keys, no prompts, no raw samples ([AGENT.md](AGENT.md))
+- [ ] `piplon agent --join`: outbound-only push of hourly aggregates (no keys, no prompts, no raw samples), token enrolment, region label
+- [ ] Central: Postgres (Timescale later), ingest API, dedupe, abuse limits
+- [ ] piplon.sh: map, provider table with 90-day bars, incidents, weekly reliability ranking, open dataset (CSV + JSON, CC-BY-4.0)
+- [ ] 3 official probes: Frankfurt, Ashburn, Singapore (≈5 €/month VPS each)
+- [ ] Sponsors button, Open Collective, "sponsor a probe city"
+- [ ] light-v1 scenario: 1 turn, ~300 tokens, availability and latency only, about 1 USD/month per target on a Haiku-class model every 15 min
 
 ## v0.3: depth
 
@@ -58,17 +74,6 @@ Goal: every number piplon shows is measured, explained or checked, never assumed
 - [ ] OTLP export, Grafana dashboard JSON in `contrib/`
 - [ ] Helm chart in `piplon-sh/charts`
 - [ ] Hosted option design doc (team alerts, retention, SSO): the first thing that could be paid; code stays Apache-2.0
-
-## v0.4: the map
-
-Goal: piplon.sh shows a world map with 3 official probes and the first community probes. It comes after v0.2 so that the map shows numbers already checked. A design document comes before any code.
-
-- [ ] `piplon agent --join`: outbound-only push of hourly aggregates (no keys, no prompts, no raw samples), token enrolment, region label
-- [ ] Central: Postgres (Timescale later), ingest API, dedupe, abuse limits
-- [ ] piplon.sh: map, provider table with 90-day bars, incidents, weekly reliability ranking, open dataset (CSV + JSON, CC-BY-4.0)
-- [ ] 3 official probes: Frankfurt, Ashburn, Singapore (≈5 €/month VPS each)
-- [ ] Sponsors button, Open Collective, "sponsor a probe city"
-- [ ] light-v1 scenario: 1 turn, ~300 tokens, availability and latency only, about 1 USD/month per target on a Haiku-class model every 15 min
 
 ## Not yet scheduled
 
