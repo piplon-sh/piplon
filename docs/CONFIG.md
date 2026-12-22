@@ -31,6 +31,17 @@ These are the targets piplon has real recordings of, and tests keep them so: `an
 - **Bedrock outside the EU** stays commented out: the inference profile written is an EU one. The model must be enabled for the account; `piplon check` says so if it is not.
 - **With no key found**, every target is commented out and `piplon init` lists the variables to set. It exits 0; the file does not load until a target is uncommented.
 
+### In a terminal, piplon init asks
+
+When its input and its output are both a terminal, `piplon init` first asks, in this order:
+
+1. Which of the three targets above to probe, those whose keys it found already chosen (Enter keeps them), and for Bedrock without an EU region found, which EU region. Each comes with the one model piplon has a recording of.
+2. Whether to compare `openrouter` with `anthropic-direct`, when both are chosen.
+3. A gateway of your own, OpenAI-compatible: its URL (empty for none), the variable holding its key, the model's name at the gateway, and whether to compare it with `anthropic-direct`, which adds `cache_markers: true`. It is written as the target `gateway`.
+4. Where to send alerts, `slack`, `discord`, `webhook` or none, and the variable holding its URL.
+
+It asks for no key, only variable names, and asks again when an answer looks like anything else. It refuses a URL with credentials in it, and stops at once if the file exists. It then writes the same file as without questions, the targets not chosen commented out, plus the gateway and the alerts, and offers to run `piplon check` once. In CI or through a pipe, it asks nothing.
+
 Without a config, `piplon run`, `piplon check` and `piplon serve` say to run `piplon init`.
 
 ## How piplon reads it

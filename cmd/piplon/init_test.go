@@ -62,7 +62,8 @@ func writeInitFile(t *testing.T, env func(string) (string, bool)) (file, out str
 	t.Helper()
 	t.Chdir(t.TempDir())
 	var buf bytes.Buffer
-	if err := writeInit(defaultConfig, detect(env), &buf); err != nil {
+	e := detect(env)
+	if err := writeInit(defaultConfig, e, planFromEnv(e), &buf); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(defaultConfig)
@@ -185,7 +186,8 @@ func TestInitCommand(t *testing.T) {
 func TestInitOtherPath(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "probes.yaml")
 	var buf bytes.Buffer
-	if err := writeInit(path, detect(envOf(map[string]string{"ANTHROPIC_API_KEY": "k"})), &buf); err != nil {
+	e := detect(envOf(map[string]string{"ANTHROPIC_API_KEY": "k"}))
+	if err := writeInit(path, e, planFromEnv(e), &buf); err != nil {
 		t.Fatal(err)
 	}
 	if want := "  piplon check -c " + path + "\n"; !strings.Contains(buf.String(), want) {

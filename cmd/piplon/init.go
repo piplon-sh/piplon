@@ -60,6 +60,35 @@ func detect(lookup func(string) (string, bool)) initEnv {
 // and an EU region.
 func (e initEnv) bedrock() bool { return e.AWS && euRegion.MatchString(e.Region) }
 
+// initPlan is what piplon init writes: the targets written active, the
+// others commented out, and what only the questions can add.
+type initPlan struct {
+	Anthropic, OpenRouter, Bedrock bool
+	Region                         string // the Bedrock target's
+	Compare                        bool   // openrouter is compared with anthropic-direct
+	Gateway                        *initGateway
+	Notify                         *initNotify
+}
+
+// initGateway is an OpenAI-compatible gateway of the user's own.
+type initGateway struct {
+	URL, KeyVar, Model string
+	Compare            bool // with anthropic-direct, with cache markers
+}
+
+// initNotify is one notification channel, its URL in a variable.
+type initNotify struct{ Kind, Var string }
+
+// planFromEnv is the plan without questions: a target for each key found.
+func planFromEnv(env initEnv) initPlan {
+	p := initPlan{Anthropic: env.Anthropic, OpenRouter: env.OpenRouter, Bedrock: env.bedrock(),
+		Region: "eu-west-1", Compare: env.Anthropic}
+	if p.Bedrock {
+		p.Region = env.Region
+	}
+	return p
+}
+
 func newInitCmd() *cobra.Command {
 	var path string
 	cmd := &cobra.Command{
@@ -70,17 +99,39 @@ func newInitCmd() *cobra.Command {
 			"The file names the variables, never their values. An existing file is never overwritten.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return writeInit(path, detect(os.LookupEnv), cmd.OutOrStdout())
+			env, out := detect(os.LookupEnv), cmd.OutOrStdout()
+			if !interactive(cmd) {
+				return writeInit(path, env, planFromEnv(env), out)
+			}
+			// Asked before the questions, so none is asked in vain.
+			if _, err := os.Stat(path); err == nil {
+				return existsError(path)
+			}
+			ask := newPrompter(cmd.InOrStdin(), out)
+			plan, err := askInit(ask, env)
+			if err != nil {
+				return err
+			}
+			if err := writeInit(path, env, plan, out); err != nil {
+				return err
+			}
+			if !ask.yes("Probe each target once now, with piplon check?", true) {
+				return nil
+			}
+			if _, err := fmt.Fprintln(out); err != nil {
+				return err
+			}
+			return runCheck(cmd.Context(), checkOptions{config: path}, out)
 		},
 	}
 	cmd.Flags().StringVarP(&path, "config", "c", defaultConfig, "path of the config file to write")
 	return cmd
 }
 
-// writeInit writes the config for env at path, which must not exist, and
-// tells out what it wrote and what to run next.
-func writeInit(path string, env initEnv, out io.Writer) error {
-	data, err := renderInit(env)
+// writeInit writes the config of plan at path, which must not exist, and
+// tells out what it wrote and what to run next. env is what was found.
+func writeInit(path string, env initEnv, plan initPlan, out io.Writer) error {
+	data, err := renderInit(plan)
 	if err != nil {
 		return err
 	}
@@ -89,7 +140,7 @@ func writeInit(path string, env initEnv, out io.Writer) error {
 	// read it when it is mounted.
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) //nolint:gosec // see above
 	if errors.Is(err, fs.ErrExist) {
-		return fmt.Errorf("%s exists: piplon init never overwrites a file; move it, or write another with -c", path)
+		return existsError(path)
 	}
 	if err != nil {
 		return fmt.Errorf("init: %w", err)
@@ -101,34 +152,36 @@ func writeInit(path string, env initEnv, out io.Writer) error {
 	if err := f.Close(); err != nil {
 		return fmt.Errorf("init: %w", err)
 	}
-	_, err = io.WriteString(out, initMessage(path, env))
+	_, err = io.WriteString(out, initMessage(path, env, plan))
 	return err
 }
 
-// renderInit is the file for env: every target, commented out unless its
-// variables are set; OpenAI always, until piplon has a recording of it.
-func renderInit(env initEnv) ([]byte, error) {
-	data := struct {
-		Compare bool
-		Region  string
-	}{env.Anthropic, "eu-west-1"}
-	if env.bedrock() {
-		data.Region = env.Region
-	}
+func existsError(path string) error {
+	return fmt.Errorf("%s exists: piplon init never overwrites a file; move it, or write another with -c", path)
+}
+
+// renderInit is the file for plan: every target, commented out unless the
+// plan has it; OpenAI always, until piplon has a recording of it; a
+// gateway only when the plan has one.
+func renderInit(plan initPlan) ([]byte, error) {
 	var b bytes.Buffer
 	for _, part := range []struct {
 		name string
 		on   bool
 	}{
 		{"header", true},
-		{"anthropic", env.Anthropic},
-		{"openrouter", env.OpenRouter},
-		{"bedrock", env.bedrock()},
+		{"anthropic", plan.Anthropic},
+		{"openrouter", plan.OpenRouter},
+		{"bedrock", plan.Bedrock},
+		{"gateway", plan.Gateway != nil},
 		{"openai", false},
 		{"footer", true},
 	} {
+		if part.name == "gateway" && !part.on {
+			continue
+		}
 		var p bytes.Buffer
-		if err := initTmpl.ExecuteTemplate(&p, part.name, data); err != nil {
+		if err := initTmpl.ExecuteTemplate(&p, part.name, plan); err != nil {
 			return nil, fmt.Errorf("init: %w", err)
 		}
 		if !part.on {
@@ -150,23 +203,31 @@ func commentOut(s string) string {
 	return strings.Join(lines, "")
 }
 
-// initMessage says what piplon init wrote and what to run next.
-func initMessage(path string, env initEnv) string {
+// initMessage says what piplon init wrote for plan and what to run next.
+// env is what was found, for the hints about what stayed commented out.
+func initMessage(path string, env initEnv, plan initPlan) string {
 	var b strings.Builder
 	type row struct{ target, from string }
 	var rows []row
-	if env.Anthropic {
+	if plan.Anthropic {
 		rows = append(rows, row{"anthropic-direct", "key from ANTHROPIC_API_KEY"})
 	}
-	if env.OpenRouter {
+	if plan.OpenRouter {
 		from := "key from OPENROUTER_API_KEY"
-		if env.Anthropic {
+		if plan.Anthropic && plan.Compare {
 			from += ", compared with anthropic-direct"
 		}
 		rows = append(rows, row{"openrouter", from})
 	}
-	if env.bedrock() {
-		rows = append(rows, row{"bedrock-" + env.Region, "AWS credentials from the default chain"})
+	if plan.Bedrock {
+		rows = append(rows, row{"bedrock-" + plan.Region, "AWS credentials from the default chain"})
+	}
+	if g := plan.Gateway; g != nil {
+		from := "key from " + g.KeyVar
+		if g.Compare {
+			from += ", compared with anthropic-direct"
+		}
+		rows = append(rows, row{"gateway", from})
 	}
 	if len(rows) == 0 {
 		fmt.Fprintf(&b, "Wrote %s with every target commented out: no key found for any of them.\n", path)
@@ -186,10 +247,13 @@ func initMessage(path string, env initEnv) string {
 	for _, r := range rows {
 		fmt.Fprintf(&b, "  %-20s %s\n", r.target, r.from)
 	}
+	if n := plan.Notify; n != nil {
+		fmt.Fprintf(&b, "Alerts go to %s, its URL from %s.\n", n.Kind, n.Var)
+	}
 	switch {
-	case env.AWS && env.Region == "":
+	case env.AWS && env.Region == "" && !plan.Bedrock:
 		b.WriteString("AWS credentials found, but no AWS_REGION: the Bedrock target stays commented out.\n")
-	case env.AWS && !env.bedrock():
+	case env.AWS && !env.bedrock() && !plan.Bedrock:
 		fmt.Fprintf(&b, "AWS credentials found, but %s is not an EU region: the Bedrock target, an EU inference profile, stays commented out.\n", env.Region)
 	}
 	if env.OpenAI {

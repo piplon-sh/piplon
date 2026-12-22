@@ -41,6 +41,22 @@ targets:
     price: {input: 3.30, output: 16.50, cache_read: 0.33, cache_write: 4.125}  # the EU profile, 10 % over global
 {{end}}
 
+{{define "gateway"}}  - name: gateway
+    format: openai
+    url: {{.Gateway.URL}}
+    model: {{.Gateway.Model}}
+    key: ${ {{- .Gateway.KeyVar -}} }
+{{- if .Gateway.Compare}}
+    compare_with: anthropic-direct   # same request, same cycle: what the gateway changes
+    cache_markers: true              # mark the prompt for caching, as anthropic-direct does
+{{- end}}
+{{- if eq .Gateway.Model "claude-haiku-5-5"}}
+    price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}  # Haiku 5.5 on the Anthropic API; set your gateway's
+{{- else}}
+    # no price block: piplon counts it at its high default; set what your gateway charges
+{{- end}}
+{{end}}
+
 {{define "openai"}}  # not offered yet: piplon has no recording of OpenAI's API. Set a model you use.
   - name: openai-direct
     format: openai
@@ -50,7 +66,10 @@ targets:
 {{end}}
 
 {{define "footer"}}
-# Alerts: set the variable, then uncomment.
+{{if .Notify}}# Alerts: the variable holds the URL, which carries a token.
+notify:
+  {{.Notify.Kind}}: ${ {{- .Notify.Var -}} }
+{{else}}# Alerts: set the variable, then uncomment.
 #notify:
 #  slack: ${SLACK_WEBHOOK}
-{{end}}
+{{end}}{{end}}
