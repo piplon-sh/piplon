@@ -103,7 +103,7 @@ piplon check   # probe each target once
 piplon run     # probe on a schedule
 ```
 
-`piplon init` writes a target for each key it finds: `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (compared with the Anthropic target when both are set) and, for Bedrock, AWS credentials with an EU `AWS_REGION`. The file names the variables, never their values, and an existing file is never overwritten: [docs/CONFIG.md](docs/CONFIG.md#start-with-piplon-init) says what it writes. With the container image, write `piplon.yaml` where piplon is installed, or by hand, and mount it as [docs/RUNNING.md](docs/RUNNING.md#docker) shows.
+`piplon init` writes a target for each key it finds: `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (compared with the Anthropic target when both are set) and, for Bedrock, AWS credentials with an EU `AWS_REGION`. In a terminal it first asks which targets to probe, a gateway of your own to compare with the direct path, and where to send alerts. The file names the variables, never their values, and an existing file is never overwritten: [docs/CONFIG.md](docs/CONFIG.md#start-with-piplon-init) says what it writes. With the container image, write `piplon.yaml` where piplon is installed, or by hand, and mount it as [docs/RUNNING.md](docs/RUNNING.md#docker) shows.
 
 A fuller config, with a gateway of your own, is [`examples/piplon.yaml`](examples/piplon.yaml): copy it, then edit the targets. Every field, its default and its limits are in [docs/CONFIG.md](docs/CONFIG.md).
 

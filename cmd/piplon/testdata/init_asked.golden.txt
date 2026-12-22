@@ -1,0 +1,13 @@
+piplon init asks a few questions, then writes the file. Keys found are chosen already;
+each model offered is one piplon has a real recording of. No key is asked for, read or written.
+
+Probe the Anthropic API, claude-haiku-5-5, key from ANTHROPIC_API_KEY? [Y/n] Probe OpenRouter, anthropic/claude-haiku-5.5, key from OPENROUTER_API_KEY? [Y/n] Probe Amazon Bedrock, eu.anthropic.claude-sonnet-4-6, AWS credentials from the default chain? [y/N] Compare OpenRouter with anthropic-direct, the same request in the same cycle? [Y/n] URL of a gateway of your own, OpenAI-compatible, such as https://litellm.internal/v1 (empty for none):   Variable holding its key [GATEWAY_API_KEY]:   The model's name at the gateway [claude-haiku-5-5]:   Compare it with anthropic-direct, the same request in the same cycle? [Y/n] Send alerts to slack, discord, webhook or none [none]:   Variable holding its URL [SLACK_WEBHOOK]: 
+Wrote piplon.yaml with 3 targets:
+  anthropic-direct     key from ANTHROPIC_API_KEY
+  openrouter           key from OPENROUTER_API_KEY, compared with anthropic-direct
+  gateway              key from LITELLM_KEY, compared with anthropic-direct
+Alerts go to slack, its URL from SLACK_WEBHOOK.
+Next, probe each target once:
+  piplon check
+Then probe them on a schedule:
+  piplon run
