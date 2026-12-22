@@ -92,11 +92,14 @@ homebrew_casks:
     license: Apache-2.0
     hooks:
       post:
-        # piplon is not notarized: without this, Gatekeeper may stop the
-        # binary Homebrew downloaded.
+        # piplon is not notarized: without this, macOS kills the binary
+        # Homebrew downloaded. Install steps are Homebrew's step DSL, not
+        # Ruby: `run`, `on_macos` and `{{staged_path}}`, written so that
+        # goreleaser's own templating leaves it as is. The attribute is
+        # missing under --no-quarantine, hence must_succeed: false.
         install_steps: |
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/piplon"]
+          on_macos do
+            run "/usr/bin/xattr", args: ["-d", "com.apple.quarantine", "{{ "{{staged_path}}" }}/piplon"], writable_paths: ["piplon"], must_succeed: false
           end
 
 dockers:
