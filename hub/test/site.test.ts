@@ -25,7 +25,7 @@ describe("status page", () => {
     expect(html).toContain("No probe on the map yet");
     expect(html).toContain("No measurement yet");
     expect(html).toContain("no report yet");
-    expect(html).toContain("No incident measured: no probe has reported yet.");
+    expect(html).toContain("No incidents yet. No probe has reported so far.");
     expect(html).not.toContain("All providers operating normally");
     expect(html).toContain("piplon agent --join");
     expect(html).toContain('href="/v1/dataset.csv"');
@@ -38,7 +38,7 @@ describe("status page", () => {
     env.DB.exec(readFileSync(join(root, "scripts", "seed-demo.sql"), "utf8"));
     const { html } = await page(env);
     for (const city of ["Frankfurt", "Ashburn", "Singapore", "São Paulo", "Tokyo", "Paris"]) {
-      expect(html).toContain(`>${city} · `);
+      expect(html).toContain(`>${city}<tspan`);
     }
     expect(html).toContain("Anthropic claude-sonnet-4-6 is slow from Singapore");
     expect(html).toContain("slow, ongoing");

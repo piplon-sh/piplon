@@ -38,7 +38,7 @@ function topBar(d: SiteData): string {
   return `<header class="top">
 <a class="brand" href="/" aria-label="piplon home">${MARK.replace("<svg ", '<svg aria-hidden="true" ')}<span>piplon</span></a>
 <nav aria-label="Sections"><a href="#status">Status</a><a href="#providers">Providers</a><a href="#incidents">Incidents</a><a href="#data">Data</a><a href="${REPO}#readme">Docs</a></nav>
-<span class="clock mono"><time datetime="${new Date(d.now * 1000).toISOString()}">${hhmm(d.now)} UTC</time> · ${updated}</span>
+<span class="clock mono"><time datetime="${new Date(d.now * 1000).toISOString()}">${hhmm(d.now)} UTC</time><span>${updated}</span></span>
 <a class="cta" href="#join">Run a probe</a>
 </header>`;
 }
@@ -50,7 +50,7 @@ function measured(state: Status, worst: { error_pct: number; ttft?: number }, wh
     case "errors":
       return `${worst.error_pct} % of probes failed in the last reported hour, from ${where}.`;
     case "slow":
-      return `Probes in ${where} report it slower than usual${worst.ttft !== undefined ? `: TTFT p50 ${worst.ttft} ms` : ""}.`;
+      return `Probes in ${where} report it slower than usual${worst.ttft !== undefined ? `, with a median time to first token of ${worst.ttft} ms` : ""}.`;
     default:
       return `Probes in ${where} report the prompt cache missed where it was expected.`;
   }
@@ -82,7 +82,7 @@ function statusCard(d: SiteData): string {
     return `<section class="card status banner ${stateClass(p.status)}" id="status" aria-live="polite">
 ${stateTag(p.status, label(p.status))}
 <div><h1>${esc(providerName(p.endpoint))} ${esc(p.model)}${p.region ? ` ${esc(p.region)}` : ""} is ${esc(word)} from ${esc(where)}</h1>
-<p class="detail">${esc(measured(p.status, worst, where))}${esc(more)} A hub-side summary of what the probes sent.</p></div>
+<p class="detail">${esc(measured(p.status, worst, where))}${esc(more)}</p></div>
 <span class="since mono">${since}</span>
 </section>`;
   }
@@ -98,7 +98,7 @@ ${stateTag(p.status, label(p.status))}
   return `<section class="card status" id="status">
 <span class="sdot s-none" aria-hidden="true"></span>
 <div><h1>${none ? "No measurement yet" : "No probe reported in the last 2 hours"}</h1>
-<p class="detail">piplon.sh shows only what probes measure. ${none ? "None has reported yet, so there is no status to show." : "There is no current status to show."}</p></div>
+<p class="detail">${none ? "The status will show here once the first probe reports." : "The status will show here again with the next report."}</p></div>
 </section>`;
 }
 
@@ -107,7 +107,7 @@ function mapCard(d: SiteData): string {
     ? `<div class="empty-map"><div class="panel"><p>No probe on the map yet</p><p class="sub">A probe shows here once it reports. <a href="#join">Put your city on the map</a>.</p></div></div>`
     : "";
   return `<section class="card" id="map" aria-labelledby="map-h">
-<div class="head"><h2 id="map-h">Probes</h2><span class="meta mono">${d.map.length} on the map · last 2 h</span></div>
+<div class="head"><h2 id="map-h">Probes</h2><span class="meta">${d.map.length} on the map in the last 2 hours</span></div>
 <div class="mapbox">${renderMap(d.map)}${empty}</div>
 <div class="foot legend">
 <span class="tag"><span class="sdot s-ok"></span>ok</span>
@@ -115,7 +115,7 @@ function mapCard(d: SiteData): string {
 <span class="tag"><span class="sdot s-bad"></span>errors or down</span>
 <span class="tag"><span class="sdot big s-none"></span>official probe</span>
 <span class="tag"><span class="sdot s-none faint"></span>community probe</span>
-<span class="muted">Label: city · TTFT p50, or the error share when a target fails. State is a hub-side summary of the last reported hour.</span>
+<span class="muted">Each label shows the city and its median time to first token, or the error rate when a provider fails.</span>
 </div>
 </section>`;
 }
@@ -132,7 +132,7 @@ function bars(p: ProviderRow): string {
   const cells = p.days.map((day) => {
     const [cls, word] = dayClass(day.probes, day.ok);
     const share = day.probes > 0 ? `${((day.ok / day.probes) * 100).toFixed(2)} % ok` : "no probe that day";
-    const tip = `${day.date}\n${word}\n${day.probes.toLocaleString("en-US")} probes · ${share}`;
+    const tip = `${day.date}\n${word}\n${day.probes.toLocaleString("en-US")} probes, ${share}`;
     return `<span class="bar ${cls}" data-tip="${esc(tip)}"></span>`;
   });
   const failed = p.days.filter((x) => x.probes > 0 && x.ok / x.probes < 0.99).length;
@@ -145,13 +145,13 @@ function providerCard(d: SiteData): string {
 <div>${target(p.endpoint, p.model, p.region)}</div>
 <div>${stateTag(p.status)}</div>
 ${bars(p)}
-<div class="num">${p.ttft_p50_24h === null ? "—" : `${p.ttft_p50_24h} ms`}</div>
+<div class="num">${p.ttft_p50_24h === null ? "n/a" : `${p.ttft_p50_24h} ms`}</div>
 <div class="num">${pct(p.error_pct_24h)}</div>
 <div class="num">${pct(p.cache_hit_pct_24h, 0)}</div>
 </div>`);
   const body = rows.length > 0 ? rows.join("\n") : `<p class="none">No measurement yet. A provider shows here after the first report.</p>`;
   return `<section class="card providers" id="providers" aria-labelledby="prov-h">
-<div class="head"><h2 id="prov-h">Providers</h2><span class="meta">TTFT, errors and cache over 24 h · bars per UTC day</span></div>
+<div class="head"><h2 id="prov-h">Providers</h2><span class="meta">Figures over the last 24 hours</span></div>
 <div class="table" role="table">
 ${rows.length > 0 ? `<div class="row th" role="row"><span>Provider</span><span>Status</span><span>90 days</span><span class="num">TTFT p50</span><span class="num">Errors</span><span class="num">Cache</span></div>` : ""}
 ${body}
@@ -182,10 +182,10 @@ function incidentCard(d: SiteData): string {
 </div>`;
   });
   const none = d.stats.last_report === null
-    ? "No incident measured: no probe has reported yet."
+    ? "No incidents yet. No probe has reported so far."
     : "No incident in the last 7 days.";
   return `<section class="card incidents" id="incidents" aria-labelledby="inc-h">
-<div class="head"><h2 id="inc-h">Incidents · 7 days</h2><span class="meta">as each probe confirmed them, UTC</span></div>
+<div class="head"><h2 id="inc-h">Incidents</h2><span class="meta">Last 7 days, times in UTC</span></div>
 <div class="table" role="table">
 ${rows.length > 0 ? `<div class="row th" role="row"><span>When</span><span>Provider</span><span>Region</span><span>What we measured</span><span class="num">Duration</span><span>State</span></div>
 ${rows.join("\n")}` : `<p class="none">${none}</p>`}
@@ -202,7 +202,7 @@ function rankingCard(d: SiteData): string {
 <div class="num">${r.success_pct.toFixed(2)} %</div><div class="num">${delta}</div></div>`;
   });
   return `<section class="card ranking" aria-labelledby="rank-h">
-<div class="head"><h2 id="rank-h">Reliability · last 7 days</h2><span class="meta">share of successful probes</span></div>
+<div class="head"><h2 id="rank-h">Reliability</h2><span class="meta">Successful probes over the last 7 days</span></div>
 <div class="table" role="table">
 ${rows.length > 0 ? `<div class="row th" role="row"><span>#</span><span>Provider</span><span class="num">Success</span><span class="num">vs week before</span></div>
 ${rows.join("\n")}` : `<p class="none">The ranking starts with the first reports.</p>`}
@@ -218,8 +218,8 @@ function joinCard(d: SiteData): string {
 <p class="title">Put your city on the map</p>
 <p class="sub">Run piplon against the providers you already use and add one hourly report to the map.</p>
 <pre class="mono"><span class="p">$ </span>piplon agent --join</pre>
-<p class="sub">Install with <code>brew install piplon-sh/tap/piplon</code>. <code>agent --join</code> ships with piplon v0.2.</p>
-<p class="sub">Nothing leaves your host but hourly counts: no key, no prompt, no answer, no address. <a href="${AGENT_DOC}">Every field a probe sends</a>.</p>
+<p class="sub">Install it with <code>brew install piplon-sh/tap/piplon</code>. Joining the map needs piplon 0.2 or later.</p>
+<p class="sub">Only hourly counts leave your machine. Never your keys, prompts, answers or IP address. <a href="${AGENT_DOC}">See every field a probe sends</a>.</p>
 <div class="nums">
 <div><b>${n(d.stats.probes_on_map)}</b><span>probes on the map</span></div>
 <div><b>${n(d.stats.reports_week)}</b><span>reports this week</span></div>
@@ -231,9 +231,9 @@ function joinCard(d: SiteData): string {
 
 function footer(): string {
   return `<footer id="data">
-<span>Open data: <a href="/v1/dataset.csv">dataset.csv</a> · <a href="/v1/dataset.json">dataset.json</a> · hourly, 90 days, <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY-4.0</a></span>
-<span>API: <a href="/v1/map.json">map</a> · <a href="/v1/providers.json">providers</a> · <a href="/v1/incidents.json">incidents</a></span>
-<span class="right"><a href="${REPO}">piplon on GitHub</a> · Apache-2.0</span>
+<span>Hourly data for the last 90 days in <a href="/v1/dataset.csv">CSV</a> and <a href="/v1/dataset.json">JSON</a>, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+<span>JSON API for the <a href="/v1/map.json">map</a>, <a href="/v1/providers.json">providers</a> and <a href="/v1/incidents.json">incidents</a></span>
+<span class="right"><a href="${REPO}">Source on GitHub</a></span>
 </footer>`;
 }
 
@@ -243,7 +243,7 @@ export function renderPage(d: SiteData): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>piplon · LLM provider status, measured from around the world</title>
+<title>piplon, LLM provider status measured around the world</title>
 <meta name="description" content="Latency, errors and prompt cache of LLM providers, measured hourly by piplon probes around the world. Open data.">
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-mono:400,500|ibm-plex-sans:400,500,600&display=swap">
