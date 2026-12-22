@@ -1,0 +1,19 @@
+name = "piplon-hub"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# The site and the API answer on piplon.sh once the zone is on this account.
+# Uncomment at deploy time (see README.md).
+# routes = [{ pattern = "piplon.sh", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "piplon-hub"
+# Printed by `npx wrangler d1 create piplon-hub`; replace before the first deploy.
+database_id = "REPLACE_AT_DEPLOY"
+migrations_dir = "migrations"
+
+# Secrets, set with `npx wrangler secret put <NAME>`, never written here:
+#   ADMIN_TOKEN  bearer token for /v1/admin/*
+#   IP_SALT      salt for the hash of a client IP (enrolment rate limit)
