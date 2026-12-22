@@ -78,12 +78,12 @@ export function ago(s: number): string {
 }
 
 export function pct(x: number | null | undefined, digits = 1): string {
-  return x === null || x === undefined ? "—" : `${x.toFixed(digits)} %`;
+  return x === null || x === undefined ? "n/a" : `${x.toFixed(digits)} %`;
 }
 
 export function target(endpoint: string, model: string, region?: string): string {
   return (
     `<span class="prov">${esc(providerName(endpoint))}</span>` +
-    `<span class="model">${esc(model)}${region ? ` · ${esc(region)}` : ""}</span>`
+    `<span class="model">${esc(model)}${region ? ` ${esc(region)}` : ""}</span>`
   );
 }

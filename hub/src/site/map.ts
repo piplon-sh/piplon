@@ -54,12 +54,12 @@ export function keyNumber(t: MapTarget | undefined): string {
 }
 
 function tip(p: MapProbe): string {
-  const lines = [`${p.city}, ${p.country} · ${p.official ? "official" : "community"} probe`];
+  const lines = [`${p.city}, ${p.country}`, `${p.official ? "Official" : "Community"} probe`];
   for (const t of p.targets) {
-    const ttft = t.ttft_p50 !== undefined ? ` · TTFT p50 ${t.ttft_p50} ms` : "";
-    lines.push(`${providerName(t.endpoint)} ${t.model}${t.region ? ` ${t.region}` : ""}: ${label(t.state)}${ttft} · errors ${t.error_pct} %`);
+    const ttft = t.ttft_p50 !== undefined ? `, ${t.ttft_p50} ms` : "";
+    lines.push(`${providerName(t.endpoint)} ${t.model}${t.region ? ` ${t.region}` : ""} ${label(t.state)}${ttft}, ${t.error_pct} % errors`);
   }
-  lines.push(`hour of ${p.hour.slice(11, 16)} UTC`);
+  lines.push(`Hour starting ${p.hour.slice(11, 16)} UTC`);
   return lines.join("\n");
 }
 
@@ -88,7 +88,8 @@ export function renderMap(probes: MapProbe[]): string {
     const t = keyTarget(p);
     const state = t?.state ?? "ok";
     const r = p.official ? 9 : 6.5;
-    const text = `${p.city}${keyNumber(t) ? ` · ${keyNumber(t)}` : ""}`;
+    const num = keyNumber(t);
+    const text = num ? `${p.city}  ${num}` : p.city;
     const w = text.length * CHAR + 8;
     const h = FONT + 6;
     const tries: [number, number, "start" | "end"][] = [
@@ -113,7 +114,7 @@ export function renderMap(probes: MapProbe[]): string {
     markers.push(
       `<g class="probe ${p.official ? "official" : "community"}" data-tip="${esc(tip(p))}" tabindex="0" aria-label="${esc(tip(p).replace(/\n/g, ". "))}">` +
         `<circle cx="${x}" cy="${y}" r="${r}" class="dot ${stateClass(state)}"/>` +
-        `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central">${esc(text)}</text></g>`,
+        `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central">${esc(p.city)}${num ? `<tspan class="num" dx="${CHAR * 2}">${esc(num)}</tspan>` : ""}</text></g>`,
     );
   }
   return (

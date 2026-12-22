@@ -36,7 +36,7 @@ header.top { display: flex; align-items: center; gap: 24px; height: 64px; }
 .brand svg { width: 18px; height: 18px; color: var(--ink); }
 nav { display: flex; gap: 18px; color: var(--sub); }
 nav a { text-decoration: none; }
-.clock { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.clock { margin-left: auto; display: inline-flex; gap: 16px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .cta { border: 1px solid var(--ink); border-radius: 6px; padding: 6px 12px; text-decoration: none; font-weight: 500; white-space: nowrap; }
 .cta:hover { border-color: var(--accent); }
 @media (max-width: 900px) { nav { display: none; } }
@@ -77,6 +77,7 @@ svg.map .community .dot { fill-opacity: 0.6; }
 svg.map text { font: 500 19px "IBM Plex Mono", ui-monospace, monospace; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
 svg.map .probe { cursor: default; outline: none; }
 svg.map .probe:focus text { text-decoration: underline; }
+svg.map text .num { fill: var(--muted); font-weight: 400; }
 .empty-map { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; pointer-events: none; }
 .empty-map p:first-child { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
 .empty-map a { pointer-events: auto; }
