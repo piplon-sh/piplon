@@ -134,7 +134,7 @@ targets:
     model: eu.anthropic.claude-sonnet-4-6   # an inference profile ID
     profile: piplon-probe  # optional: a profile of ~/.aws/config, else the default AWS chain
     interval: 15m        # per-target override: probe this one less often
-    # no price block until Bedrock's price is checked: piplon counts it at its Sonnet-class default
+    price: {input: 3.30, output: 16.50, cache_read: 0.33, cache_write: 4.125}  # USD per Mtok, the EU profile: 10 % over global
 notify:
   slack: ${SLACK_WEBHOOK}
 ```
@@ -181,11 +181,11 @@ Probes are real requests, so they cost tokens. Measured over 24 hours on 7 and 8
 
 It is that low because about 1 990 of the 2 000 or so input tokens of each turn are a prefix read from the prompt cache, at a tenth of the input price. On the direct path each read restarts the cache's 5-minute lifetime, so at a 5-minute interval it never expired in 24 hours: no cache write at all. Through OpenRouter the same requests wrote the cache 15 times in 294 probes, which is most of its extra cost.
 
-Other intervals were not measured. Computed from the same token counts at Anthropic's list prices for Claude Haiku 5.5, a target costs about 0.03 to 0.06 USD per day every 15 minutes, where the cache can expire between probes, and about 0.11 USD every 60 s. Without prompt caching, for example through a gateway that drops cache markers, it costs up to 0.18 USD per day every 5 minutes and 0.88 USD every 60 s. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages (the example's Bedrock price is [#81](https://github.com/piplon-sh/piplon/issues/81)).
+Other intervals were not measured. Computed from the same token counts at Anthropic's list prices for Claude Haiku 5.5, a target costs about 0.03 to 0.06 USD per day every 15 minutes, where the cache can expire between probes, and about 0.11 USD every 60 s. Without prompt caching, for example through a gateway that drops cache markers, it costs up to 0.18 USD per day every 5 minutes and 0.88 USD every 60 s. Amazon Bedrock and other platforms set their own prices: check them on their pricing pages. The example's Bedrock price is Claude Sonnet 4.6 through the `eu.` inference profile, read from AWS's price list on 22 December 2026: the same in every EU region, and 10 % over the global profile.
 
 A Haiku-class model is enough to watch availability, latency and prompt caching: the recording shows Claude Haiku 5.5 reading the cache on turns 2 and 3. A target that never cached shows its cache as `n/a`, not as a miss. Everything that drives cost is yours to set: the interval globally and per target, the scenario, the number of targets, and the budget cap.
 
-`budget.daily_usd` is a circuit breaker, not a forecast. When the estimated daily spend reaches it, piplon stops probing and reports that as its own state rather than overspending. The default of 5.00 USD per day covers the example above with a wide margin: piplon counts about 1.00 USD per day for it, most of it for the Bedrock target: a Sonnet-class model with no price block, counted at piplon's default price, which is Sonnet-class too. Set `price` on each target, in USD per million tokens (for Claude Haiku 5.5 on the Anthropic API, `price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}`), so the estimate matches what you pay: without it, piplon assumes Sonnet-class prices.
+`budget.daily_usd` is a circuit breaker, not a forecast. When the estimated daily spend reaches it, piplon stops probing and reports that as its own state rather than overspending. The default of 5.00 USD per day covers the example above with a wide margin: piplon counts about 0.95 USD per day for it, about 0.91 of it for the Bedrock target, a Sonnet-class model probed every 15 minutes, where the prompt cache expires between probes and is written again each time (computed from its recording's token counts at its price, not measured). Set `price` on each target, in USD per million tokens (for Claude Haiku 5.5 on the Anthropic API, `price: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}`), so the estimate matches what you pay: without it, piplon assumes Sonnet-class prices.
 
 ## Outputs
 

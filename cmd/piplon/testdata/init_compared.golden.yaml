@@ -28,9 +28,9 @@ targets:
 #    format: bedrock
 #    region: eu-west-1
 #    model: eu.anthropic.claude-sonnet-4-6   # an EU inference profile: enable the model for your account first
-#    interval: 15m          # probed less often: piplon counts it at its high default price
+#    interval: 15m          # probed less often: a Sonnet-class model
 #    # AWS credentials come from the default chain: AWS_PROFILE, AWS_ACCESS_KEY_ID, or a role
-#    # no price block until Bedrock's price is checked
+#    price: {input: 3.30, output: 16.50, cache_read: 0.33, cache_write: 4.125}  # the EU profile, 10 % over global
 #  # not offered yet: piplon has no recording of OpenAI's API. Set a model you use.
 #  - name: openai-direct
 #    format: openai

@@ -24,6 +24,6 @@ targets:
     model: eu.anthropic.claude-sonnet-4-6   # an inference profile ID
     profile: piplon-probe  # optional: a profile of ~/.aws/config, else the default AWS chain
     interval: 15m        # per-target override: probe this one less often
-    # no price block until Bedrock's price is checked: piplon counts it at its Sonnet-class default
+    price: {input: 3.30, output: 16.50, cache_read: 0.33, cache_write: 4.125}  # USD per Mtok, the EU profile: 10 % over global
 notify:
   slack: ${SLACK_WEBHOOK}

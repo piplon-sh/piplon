@@ -46,7 +46,7 @@ Goal: every number piplon shows is measured, explained or checked, never assumed
 Each item ends with something a reader sees in ten seconds: a figure, a table line, an alert.
 
 - [x] Measured costs: a day of real probing replaces the computed costs in the README
-- [ ] Check the Bedrock price of `eu.anthropic.claude-sonnet-4-6` on the AWS pricing page ([#81](https://github.com/piplon-sh/piplon/issues/81))
+- [x] Check the Bedrock price of `eu.anthropic.claude-sonnet-4-6` on the AWS pricing page ([#81](https://github.com/piplon-sh/piplon/issues/81))
 - [x] Read the cost a gateway returns (`usage.cost`) instead of estimating it ([#75](https://github.com/piplon-sh/piplon/issues/75))
 - [x] Say when an answer stopped on the output token limit ([#103](https://github.com/piplon-sh/piplon/issues/103))
 - [x] One alert when a direct target and its gateway fail together ([#63](https://github.com/piplon-sh/piplon/issues/63))
