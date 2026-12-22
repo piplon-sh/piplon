@@ -173,6 +173,22 @@ func TestOpenAIWrongAnswerKeepsGoing(t *testing.T) {
 	}
 }
 
+func TestOpenAIReportedCost(t *testing.T) {
+	r := openaiOK()
+	r[0].fixture = "cost_byok.sse"
+	_, o := newFakeOpenAI(t, openaiFixtureKey, r...)
+	turn := o.Probe(t.Context(), loadScenario(t)).Turns[0]
+	// With the user's own provider key, usage.cost is the gateway's fee:
+	// the provider's charge is added to it.
+	if want := 0.0000125 + 0.00025; !turn.CostReported || !near(turn.CostUSD, want) {
+		t.Errorf("got cost %v reported %v, want %v", turn.CostUSD, turn.CostReported, want)
+	}
+	_, o = newFakeOpenAI(t, openaiFixtureKey, openaiOK()...)
+	if turn := o.Probe(t.Context(), loadScenario(t)).Turns[0]; turn.CostReported || turn.CostUSD != 0 {
+		t.Errorf("OpenAI itself reports no cost; got %v reported %v", turn.CostUSD, turn.CostReported)
+	}
+}
+
 func TestOpenAITimeout(t *testing.T) {
 	o := &OpenAI{URL: hangingServer(t), Model: "m"}
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)

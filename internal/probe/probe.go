@@ -29,11 +29,15 @@ type Turn struct {
 	OutputTokens     int
 	CacheReadTokens  int
 	CacheWriteTokens int
-	HTTPStatus       int // 0 when no HTTP response arrived
-	ProviderError    string
-	Error            string
-	StreamCut        bool
-	ExpectOK         bool
+	// CostUSD is what the provider or gateway said the turn cost, when
+	// CostReported; otherwise the turn is priced from its tokens.
+	CostUSD       float64
+	CostReported  bool
+	HTTPStatus    int // 0 when no HTTP response arrived
+	ProviderError string
+	Error         string
+	StreamCut     bool
+	ExpectOK      bool
 }
 
 // SkipReason says why a tick did not send a probe; empty means it did.
@@ -86,35 +90,54 @@ func (o Outcome) Samples() []store.Sample {
 			CacheReadTokens:  t.CacheReadTokens,
 			CacheWriteTokens: t.CacheWriteTokens,
 			ExpectOK:         t.ExpectOK,
+			CostUSD:          t.CostUSD,
+			CostReported:     t.CostReported,
 		}
 	}
 	return out
 }
 
+// CostReported reports whether every turn's cost was reported by the
+// provider or gateway, so the cost is what it billed rather than an
+// estimate from tokens. False when there is no turn.
+func CostReported(turns []Turn) bool {
+	for _, t := range turns {
+		if !t.CostReported {
+			return false
+		}
+	}
+	return len(turns) > 0
+}
+
 const perMillion = 1e6
 
-// cost is what turns actually cost at price p.
+// cost is what turns actually cost: the cost a turn reported, else its
+// tokens at price p.
 func cost(p config.Price, turns []Turn) float64 {
 	var usd float64
 	for _, t := range turns {
-		usd += priced(p, t.InputTokens, t.OutputTokens, t.CacheReadTokens, t.CacheWriteTokens)
+		usd += turnCost(p, t.CostReported, t.CostUSD, t.InputTokens, t.OutputTokens, t.CacheReadTokens, t.CacheWriteTokens)
 	}
-	return usd / perMillion
+	return usd
 }
 
-// SamplesCost is what stored samples cost at price p, for example to seed the
-// Budget with today's spend after a restart.
+// SamplesCost is what stored samples cost: the cost a sample reported, else
+// its tokens at price p. It seeds the Budget with today's spend after a
+// restart, for example.
 func SamplesCost(p config.Price, samples []store.Sample) float64 {
 	var usd float64
 	for _, s := range samples {
-		usd += priced(p, s.InputTokens, s.OutputTokens, s.CacheReadTokens, s.CacheWriteTokens)
+		usd += turnCost(p, s.CostReported, s.CostUSD, s.InputTokens, s.OutputTokens, s.CacheReadTokens, s.CacheWriteTokens)
 	}
-	return usd / perMillion
+	return usd
 }
 
-func priced(p config.Price, in, out, cacheRead, cacheWrite int) float64 {
-	return float64(in)*p.Input + float64(out)*p.Output +
-		float64(cacheRead)*p.CacheRead + float64(cacheWrite)*p.CacheWrite
+func turnCost(p config.Price, reported bool, reportedUSD float64, in, out, cacheRead, cacheWrite int) float64 {
+	if reported {
+		return reportedUSD
+	}
+	return (float64(in)*p.Input + float64(out)*p.Output +
+		float64(cacheRead)*p.CacheRead + float64(cacheWrite)*p.CacheWrite) / perMillion
 }
 
 // estimate is the worst-case cost of one probe of s: every turn at full

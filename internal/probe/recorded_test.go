@@ -182,4 +182,9 @@ func TestOpenRouterRecorded(t *testing.T) {
 			t.Errorf("turn %d read no cache through the gateway, markers sent", i+2)
 		}
 	}
+	for i, want := range []float64{0.0002514, 0.00002462, 0.00002662} {
+		if turn := res.Turns[i]; !turn.CostReported || !near(turn.CostUSD, want) {
+			t.Errorf("turn %d: cost %v reported %v, want usage.cost %v", i+1, turn.CostUSD, turn.CostReported, want)
+		}
+	}
 }

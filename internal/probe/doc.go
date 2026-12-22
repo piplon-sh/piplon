@@ -38,7 +38,10 @@
 // prompt_tokens_details.cached_tokens becomes CacheReadTokens and
 // prompt_tokens_details.cache_write_tokens, which a gateway such as
 // OpenRouter reports, CacheWriteTokens; both are subtracted from InputTokens,
-// since prompt_tokens includes them. It asks for a final usage
+// since prompt_tokens includes them. usage.cost, the USD a gateway such as
+// OpenRouter says the request cost, becomes CostUSD with CostReported set;
+// with the user's own provider key (is_byok) it is the gateway's fee alone,
+// so cost_details.upstream_inference_cost is added to it. It asks for a final usage
 // chunk with stream_options.include_usage, sends no Authorization header when
 // the key is empty, and treats a stream without data: [DONE] as cut. A
 // finish_reason of "content_filter" is recorded as "refused", followed by the
@@ -133,7 +136,10 @@
 //
 // Budget is a daily USD cap that resets at 00:00 UTC. The estimate prices
 // every turn as uncached input at the scenario's target size plus maximum
-// output, so it errs high. Seed restores the day's spend after a restart;
+// output, so it errs high; a gateway's reported cost is known only once the
+// probe is sent, so the reservation is always this estimate. What a probe
+// actually cost is, per turn, the cost the turn reported, else its tokens at
+// the target's price. Seed restores the day's spend after a restart;
 // SamplesCost prices stored samples for it. A probe charged its estimate for
 // lack of usage is priced from its samples alone after a restart.
 package probe

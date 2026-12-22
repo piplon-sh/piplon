@@ -11,7 +11,10 @@
 // (compare_with) are probed in the same cycle, and their samples share a
 // Cycle; it is empty for a target probed on its own. Durations are stored in microseconds and times in
 // UTC milliseconds. A TTFT of 0 means no content delta arrived and is stored
-// as NULL so failures never skew latency percentiles. Throughput is not
+// as NULL so failures never skew latency percentiles. CostUSD is the cost a
+// provider or gateway reported for the turn (OpenRouter's usage.cost) and is
+// stored as NULL when none was reported, so a reported cost of 0, a free
+// model's, stays apart from no figure at all. Throughput is not
 // stored: Sample.TokensPerSecond derives it, and declines below 10 output
 // tokens or 50 ms of generation, where the figure would be noise.
 //

@@ -149,7 +149,10 @@ type targetResult struct {
 	ttft     time.Duration // the probe TTFT, 0 when it failed hard
 	attempts int
 	costUSD  float64
-	failures []string // set by judge
+	// costReported is true when the provider reported the cost of every
+	// turn of every attempt, false when any of it was priced from tokens.
+	costReported bool
+	failures     []string // set by judge
 }
 
 // probeOnce probes t under timeout, again after retryDelay while it fails
@@ -157,7 +160,7 @@ type targetResult struct {
 // verdict is ok or a hard failure; slow and cache are judged by thresholds.
 func probeOnce(ctx context.Context, t config.Target, p probe.Prober, sc *scenario.Scenario, timeout time.Duration,
 	retries int) targetResult {
-	r := targetResult{target: t}
+	r := targetResult{target: t, costReported: true}
 	for {
 		r.attempts++
 		pctx, cancel := context.WithTimeout(ctx, timeout)
@@ -167,6 +170,7 @@ func probeOnce(ctx context.Context, t config.Target, p probe.Prober, sc *scenari
 		o := probe.Outcome{Target: t.Name, ProbeID: fmt.Sprintf("check-%s-%d", t.Name, r.attempts),
 			Scenario: sc.ID(), Start: start, Turns: res.Turns}
 		r.turns, r.costUSD = res.Turns, r.costUSD+probe.SamplesCost(*t.Price, o.Samples())
+		r.costReported = r.costReported && probe.CostReported(res.Turns)
 		r.verdict = analyze.Classify(o, analyze.Stats{}, false, sc.Cache.ExpectHitFromTurn)
 		r.ttft = 0
 		if !r.verdict.State.Hard() {

@@ -202,19 +202,22 @@ type checkThresholds struct {
 }
 
 type checkTargetDoc struct {
-	Name        string         `json:"name"`
-	Format      string         `json:"format"`
-	Model       string         `json:"model"`
-	Passed      bool           `json:"passed"`
-	State       string         `json:"state"`
-	Cause       *string        `json:"cause"`
-	Detail      *string        `json:"detail"`
-	TTFTSeconds *float64       `json:"ttft_seconds"`
-	Cache       *string        `json:"cache"`
-	CostUSD     float64        `json:"cost_usd"`
-	Attempts    int            `json:"attempts"`
-	Failures    []string       `json:"failures"`
-	Turns       []checkTurnDoc `json:"turns"`
+	Name        string   `json:"name"`
+	Format      string   `json:"format"`
+	Model       string   `json:"model"`
+	Passed      bool     `json:"passed"`
+	State       string   `json:"state"`
+	Cause       *string  `json:"cause"`
+	Detail      *string  `json:"detail"`
+	TTFTSeconds *float64 `json:"ttft_seconds"`
+	Cache       *string  `json:"cache"`
+	CostUSD     float64  `json:"cost_usd"`
+	// CostReported is true when the provider reported every turn's cost,
+	// false when cost_usd was priced from tokens, in part or in full.
+	CostReported bool           `json:"cost_reported"`
+	Attempts     int            `json:"attempts"`
+	Failures     []string       `json:"failures"`
+	Turns        []checkTurnDoc `json:"turns"`
 }
 
 type checkTurnDoc struct {
@@ -228,7 +231,10 @@ type checkTurnDoc struct {
 	CacheWriteTokens int      `json:"cache_write_tokens"`
 	StreamCut        bool     `json:"stream_cut"`
 	ExpectOK         bool     `json:"expect_ok"`
-	Error            *string  `json:"error"`
+	// ReportedCostUSD is the cost the provider reported for the turn, null
+	// when it reported none.
+	ReportedCostUSD *float64 `json:"reported_cost_usd"`
+	Error           *string  `json:"error"`
 }
 
 // checkErrorDoc is the document of a pass that could not be judged.
@@ -249,7 +255,7 @@ func (r *checkReport) doc() checkDoc {
 	for _, t := range r.results {
 		td := checkTargetDoc{Name: t.target.Name, Format: t.target.Format, Model: t.target.Model,
 			Passed: len(t.failures) == 0, State: string(t.verdict.State), Cause: orNull(t.verdict.Cause),
-			Detail: orNull(t.verdict.Detail), CostUSD: roundUSD(t.costUSD), Attempts: t.attempts,
+			Detail: orNull(t.verdict.Detail), CostUSD: roundUSD(t.costUSD), CostReported: t.costReported, Attempts: t.attempts,
 			Failures: append([]string{}, t.failures...), Turns: []checkTurnDoc{}}
 		if t.ttft > 0 {
 			td.TTFTSeconds = seconds(t.ttft)
@@ -267,6 +273,10 @@ func (r *checkReport) doc() checkDoc {
 			}
 			if turn.TTFT > 0 {
 				tu.TTFTSeconds = seconds(turn.TTFT)
+			}
+			if turn.CostReported {
+				usd := roundUSD(turn.CostUSD)
+				tu.ReportedCostUSD = &usd
 			}
 			td.Turns = append(td.Turns, tu)
 		}

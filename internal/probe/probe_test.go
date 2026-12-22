@@ -22,6 +22,25 @@ func TestCost(t *testing.T) {
 	}
 }
 
+func TestCostTakesTheReportedCost(t *testing.T) {
+	p := config.Price{Input: 3, Output: 15}
+	turns := []Turn{
+		{InputTokens: 100, OutputTokens: 3, CostUSD: 0.0002514, CostReported: true},
+		{InputTokens: 100, OutputTokens: 3, CostReported: true}, // a free model: 0, not priced
+		{InputTokens: 100, OutputTokens: 3},                     // nothing reported: priced
+	}
+	want := 0.0002514 + (100*3.0+3*15.0)/1e6
+	if got := cost(p, turns); !near(got, want) {
+		t.Errorf("cost: got %v, want %v", got, want)
+	}
+	if got := SamplesCost(p, Outcome{Target: "t", Turns: turns}.Samples()); !near(got, want) {
+		t.Errorf("SamplesCost: got %v, want %v", got, want)
+	}
+	if CostReported(turns) || !CostReported(turns[:2]) || CostReported(nil) {
+		t.Error("CostReported: want true only when every turn, and at least one, reported its cost")
+	}
+}
+
 func TestEstimateIsPricedAsUncached(t *testing.T) {
 	s, err := scenario.Load("standard-v2")
 	if err != nil {
