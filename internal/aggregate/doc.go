@@ -1,6 +1,5 @@
 // Package aggregate is the contract between a probe and the public map: the
-// only thing piplon agent --join will send, and the only thing the hub will
-// accept. docs/AGENT.md says the same for a reader and shows the golden
+// only thing piplon agent sends, and the only thing the hub accepts. docs/AGENT.md says the same for a reader and shows the golden
 // report from testdata/.
 //
 // A Report covers one hour of one probe, schema piplon.aggregate.v1. For

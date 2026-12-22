@@ -1,0 +1,169 @@
+package agent
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/piplon-sh/piplon/internal/aggregate"
+	"github.com/piplon-sh/piplon/internal/version"
+)
+
+// Errors a push can end with. ErrRefused: the hub will not take this
+// report, sending it again is useless. ErrRevoked: the hub refuses the
+// token, no report will be taken until the agent joins again.
+var (
+	ErrRefused = errors.New("report refused")
+	ErrRevoked = errors.New("token refused")
+)
+
+// tokenRE is what a hub token looks like; anything else in the token file
+// is not sent.
+var tokenRE = regexp.MustCompile(`^pt_[A-Za-z0-9_-]{43}$`)
+
+// maxAnswer bounds what is read of a hub answer.
+const maxAnswer = 16 << 10
+
+// Client talks to one hub.
+type Client struct {
+	Hub  string // base URL, such as https://piplon.sh
+	HTTP *http.Client
+}
+
+// NewClient is a client for hub with a 30 s timeout per request.
+func NewClient(hub string) *Client {
+	return &Client{Hub: strings.TrimRight(hub, "/"), HTTP: &http.Client{Timeout: 30 * time.Second}}
+}
+
+// Enrol asks the hub for a token for a probe in city, country. The token is
+// returned once and never again.
+func (c *Client) Enrol(ctx context.Context, city, country string) (agentID, token string, err error) {
+	body, _ := json.Marshal(map[string]string{"city": city, "country": country}) // two strings: cannot fail
+	var out struct {
+		Agent string `json:"agent"`
+		Token string `json:"token"`
+	}
+	status, answer, err := c.post(ctx, "/v1/enroll", "", body)
+	if err != nil {
+		return "", "", fmt.Errorf("join %s: %w", c.Hub, err)
+	}
+	if status != http.StatusCreated {
+		return "", "", fmt.Errorf("join %s: %s", c.Hub, hubError(status, answer))
+	}
+	if json.Unmarshal(answer, &out) != nil || !tokenRE.MatchString(out.Token) {
+		return "", "", fmt.Errorf("join %s: the hub answered without a token", c.Hub)
+	}
+	return out.Agent, out.Token, nil
+}
+
+// Push sends one report. It returns ErrRefused or ErrRevoked wrapped when
+// the hub said no for good, and any other error when sending it again later
+// may work.
+func (c *Client) Push(ctx context.Context, token string, rep aggregate.Report) error {
+	body, err := json.Marshal(rep)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrRefused, err)
+	}
+	status, answer, err := c.post(ctx, "/v1/reports", token, body)
+	if err != nil {
+		return err
+	}
+	switch status {
+	case http.StatusAccepted, http.StatusOK:
+		return nil
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return fmt.Errorf("%w: %s", ErrRevoked, hubError(status, answer))
+	case http.StatusBadRequest, http.StatusRequestEntityTooLarge:
+		return fmt.Errorf("%w: %s", ErrRefused, hubError(status, answer))
+	}
+	return errors.New(hubError(status, answer))
+}
+
+func (c *Client) post(ctx context.Context, path, token string, body []byte) (int, []byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Hub+path, bytes.NewReader(body))
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "piplon/"+version.Version)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		// The URL is the hub's, and carries no secret: the error says enough.
+		return 0, nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	answer, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
+	if err != nil {
+		return 0, nil, err
+	}
+	return resp.StatusCode, answer, nil
+}
+
+// hubError is the hub's one-line error, or the status when it gave none.
+func hubError(status int, answer []byte) string {
+	var e struct {
+		Error string `json:"error"`
+	}
+	msg := fmt.Sprintf("http %d", status)
+	if json.Unmarshal(answer, &e) == nil && e.Error != "" {
+		r := []rune(e.Error)
+		if len(r) > 200 {
+			r = append(r[:200], '…')
+		}
+		msg += ": " + string(r)
+	}
+	return msg
+}
+
+// TokenFile is where the token is kept: path when set, else
+// piplon-agent.token next to the store.
+func TokenFile(path, storePath string) string {
+	if path != "" {
+		return path
+	}
+	return filepath.Join(filepath.Dir(storePath), "piplon-agent.token")
+}
+
+// ReadToken reads the token at path; fs.ErrNotExist when the agent never
+// joined.
+func ReadToken(path string) (string, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // the path is chosen by the operator
+	if err != nil {
+		return "", err
+	}
+	t := strings.TrimSpace(string(data))
+	if !tokenRE.MatchString(t) {
+		return "", fmt.Errorf("%s does not hold a piplon token: remove it and run piplon agent --join again", path)
+	}
+	return t, nil
+}
+
+// WriteToken saves token at path, readable by its owner only, and never
+// over an existing file.
+func WriteToken(path, token string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // see above
+	if errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("%s exists: remove it to join again", path)
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(token + "\n"); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
+}

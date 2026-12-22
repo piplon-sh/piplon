@@ -59,7 +59,7 @@ Each item ends with something a reader sees in ten seconds: a figure, a table li
 piplon.sh shows a world map with 3 official probes and the first community probes. The numbers above are checked first, so the map shows numbers already trusted. What a probe sends is fixed before the code that sends it.
 
 - [x] The report a probe sends, `piplon.aggregate.v1`: no keys, no prompts, no raw samples ([AGENT.md](AGENT.md))
-- [ ] `piplon agent --join`: outbound-only push of hourly aggregates (no keys, no prompts, no raw samples), token enrolment, region label
+- [x] `piplon agent --join`: outbound-only push of hourly aggregates (no keys, no prompts, no raw samples), token enrolment, city label
 - [ ] Central: Postgres (Timescale later), ingest API, dedupe, abuse limits
 - [ ] piplon.sh: map, provider table with 90-day bars, incidents, weekly reliability ranking, open dataset (CSV + JSON, CC-BY-4.0)
 - [ ] 3 official probes: Frankfurt, Ashburn, Singapore (≈5 €/month VPS each)
