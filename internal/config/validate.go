@@ -123,6 +123,9 @@ func validate(cfg *Config, dropped []Target) []error {
 	if a := cfg.Agent; a.Country != "" && !countryRE.MatchString(a.Country) {
 		add("", "agent.country", invalid("%q is not a country code: two upper-case letters, such as DE", a.Country))
 	}
+	if a := cfg.Agent; (a.City == "") != (a.Country == "") {
+		add("", "agent.city", invalid("agent.city and agent.country go together: set both, or neither for the hub to detect them"))
+	}
 	if !isHubURL(cfg.Agent.Hub) {
 		add("", "agent.hub", invalid("must be an https URL, or http to a loopback host"))
 	}

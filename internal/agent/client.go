@@ -45,25 +45,57 @@ func NewClient(hub string) *Client {
 	return &Client{Hub: strings.TrimRight(hub, "/"), HTTP: &http.Client{Timeout: 30 * time.Second}}
 }
 
-// Enrol asks the hub for a token for a probe in city, country. The token is
-// returned once and never again.
-func (c *Client) Enrol(ctx context.Context, city, country string) (agentID, token string, err error) {
-	body, _ := json.Marshal(map[string]string{"city": city, "country": country}) // two strings: cannot fail
+// Joined is the hub's answer to an enrolment.
+type Joined struct {
+	Agent, Token string
+	// Place is where the map shows the probe: the one asked for, or the one
+	// the hub detected when none was.
+	Place Place
+	// Detected is true when the hub chose the place from the address the
+	// probe joined from.
+	Detected bool
+	// CountryVerified is false when the country asked for is not the one
+	// the probe joined from: the map leaves it out until the hub's
+	// maintainers verify it.
+	CountryVerified bool
+}
+
+// Enrol asks the hub for a token for a probe at place. With an empty place
+// the hub detects the city and country from the address the request comes
+// from. The token is returned once and never again.
+func (c *Client) Enrol(ctx context.Context, place Place) (Joined, error) {
+	asked := map[string]string{}
+	if place.City != "" || place.Country != "" {
+		asked = map[string]string{"city": place.City, "country": place.Country}
+	}
+	body, _ := json.Marshal(asked) // strings only: cannot fail
 	var out struct {
-		Agent string `json:"agent"`
-		Token string `json:"token"`
+		Agent           string `json:"agent"`
+		Token           string `json:"token"`
+		City            string `json:"city"`
+		Country         string `json:"country"`
+		Detected        bool   `json:"detected"`
+		CountryVerified *bool  `json:"country_verified"`
 	}
 	status, answer, err := c.post(ctx, "/v1/enroll", "", body)
 	if err != nil {
-		return "", "", fmt.Errorf("join %s: %w", c.Hub, err)
+		return Joined{}, fmt.Errorf("join %s: %w", c.Hub, err)
 	}
 	if status != http.StatusCreated {
-		return "", "", fmt.Errorf("join %s: %s", c.Hub, hubError(status, answer))
+		return Joined{}, fmt.Errorf("join %s: %s", c.Hub, hubError(status, answer))
 	}
 	if json.Unmarshal(answer, &out) != nil || !tokenRE.MatchString(out.Token) {
-		return "", "", fmt.Errorf("join %s: the hub answered without a token", c.Hub)
+		return Joined{}, fmt.Errorf("join %s: the hub answered without a token", c.Hub)
 	}
-	return out.Agent, out.Token, nil
+	j := Joined{Agent: out.Agent, Token: out.Token, Place: Place{City: out.City, Country: out.Country},
+		Detected: out.Detected, CountryVerified: out.CountryVerified == nil || *out.CountryVerified}
+	if j.Place.City == "" && j.Place.Country == "" {
+		j.Place = place // a hub that does not echo the place keeps the one asked for
+	}
+	if !j.Place.Valid() {
+		return Joined{}, fmt.Errorf("join %s: the hub answered with a place a report cannot carry: %q, %q", c.Hub, j.Place.City, j.Place.Country)
+	}
+	return j, nil
 }
 
 // Push sends one report. It returns ErrRefused or ErrRevoked wrapped when
@@ -135,6 +167,38 @@ func TokenFile(path, storePath string) string {
 		return path
 	}
 	return filepath.Join(filepath.Dir(storePath), "piplon-agent.token")
+}
+
+// Place is where the map shows a probe.
+type Place struct {
+	City    string `json:"city"`
+	Country string `json:"country"` // ISO 3166-1 alpha-2, upper case
+}
+
+// Valid reports whether a report may carry p.
+func (p Place) Valid() bool { return aggregate.ValidCity(p.City) && aggregate.ValidCountry(p.Country) }
+
+// PlaceFile is where an agent keeps the place the hub detected for it,
+// next to its token.
+func PlaceFile(tokenPath string) string { return tokenPath + ".place" }
+
+// ReadPlace reads the place at path; fs.ErrNotExist when there is none.
+func ReadPlace(path string) (Place, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // the path is chosen by the operator
+	if err != nil {
+		return Place{}, err
+	}
+	var p Place
+	if json.Unmarshal(data, &p) != nil || !p.Valid() {
+		return Place{}, fmt.Errorf("%s does not hold a city and a country: set agent.city and agent.country", path)
+	}
+	return p, nil
+}
+
+// WritePlace saves p at path.
+func WritePlace(path string, p Place) error {
+	data, _ := json.Marshal(p) // two strings: cannot fail
+	return os.WriteFile(path, append(data, '\n'), 0o600)
 }
 
 // ReadToken reads the token at path; fs.ErrNotExist when the agent never

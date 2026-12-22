@@ -10,9 +10,9 @@ The server behind piplon.sh: a Cloudflare Worker with a D1 database. It serves t
 | `GET /v1/providers.json` | Per endpoint, model and region: status, 90 days, TTFT p50, errors and cache hits over 24 h. |
 | `GET /v1/incidents.json` | Incidents opened in the last 7 days. |
 | `GET /v1/dataset.json`, `/v1/dataset.csv` | Hourly rows of the last 90 days, CC-BY-4.0 (a `Link: rel="license"` header on the CSV). |
-| `/v1/admin/…` | `GET agents`, `POST agents/:id/ban`, `unban`, `official` (`{"official": true}`), with `Authorization: Bearer $ADMIN_TOKEN`. |
+| `/v1/admin/…` | `GET agents`, `POST agents/:id/ban`, `unban`, `official` (`{"official": true}`), `verify` (the country of a probe that joined from elsewhere), with `Authorization: Bearer $ADMIN_TOKEN`. |
 
-The read side only counts visible probes: not banned, and official or reporting for at least 24 h.
+The read side only counts visible probes: not banned, and official, or reporting for at least 24 h from the country they gave. At enrolment the hub reads the city and country Cloudflare places the request in (`request.cf`). It takes them when the probe gives none, and otherwise compares the country. A probe from another country waits for `verify`. The address itself is never stored.
 
 ## Develop
 

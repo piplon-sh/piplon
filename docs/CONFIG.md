@@ -91,7 +91,7 @@ Durations use Go units (`90s`, `5m`, `1h`). Prices are in USD per million tokens
 | `store.path` | path | `./piplon.db` | the SQLite file, created if missing |
 | `store.retention` | duration or days | `90d` | at least 1 day; samples older than this are deleted; whole days are written `90d` |
 | `serve.listen` | host:port | none | when set, `piplon run` also serves `/metrics`, `/healthz`, `/readyz` and the dashboard there; see [Serving](#serving) |
-| `agent.city` | text | none | for `piplon agent` only: the city the map shows; letters, spaces, `.`, `'` and `-`, up to 64. See [Joining the map](#joining-the-map) |
+| `agent.city` | text | none | for `piplon agent` only: the city the map shows; letters, spaces, `.`, `'` and `-`, up to 64; set with `agent.country`, or neither for the hub to detect both. See [Joining the map](#joining-the-map) |
 | `agent.country` | code | none | for `piplon agent` only: ISO 3166-1 alpha-2, upper case, such as `DE` |
 | `agent.hub` | URL | `https://piplon.sh` | where `piplon agent` sends its reports; https, or http to a loopback host for a hub run locally |
 | `agent.token_file` | path | `piplon-agent.token` next to `store.path` | the token `piplon agent --join` got from the hub, written once with mode 0600 |
@@ -139,7 +139,14 @@ target gw: compared with direct, which marks the prompt for caching, but sends n
 
 ## Joining the map
 
-`piplon agent` probes exactly as `piplon run` does and, once an hour, sends the map on piplon.sh the counts and percentiles of the hour that ended. [AGENT.md](AGENT.md) lists every field it sends, and what it never sends: no key, prompt, answer, URL or target name. Add the city to show, beside your targets:
+`piplon agent` probes exactly as `piplon run` does and, once an hour, sends the map on piplon.sh the counts and percentiles of the hour that ended. [AGENT.md](AGENT.md) lists every field it sends, and what it never sends: no key, prompt, answer, URL or target name. With your targets in the config, join once and leave it running:
+
+```sh
+piplon agent --join      # ask the hub for a token, keep it, then probe and send
+piplon agent --dry-run   # later: print the report of the last hour, send nothing
+```
+
+The hub finds the city and country of the host from the address it joins from, and the agent keeps them next to its token. To show another city, a larger one or the one of a host behind a VPN, set it beside your targets before joining:
 
 ```yaml
 targets:
@@ -153,12 +160,7 @@ agent:
   country: DE
 ```
 
-Then join once, and leave it running:
-
-```sh
-piplon agent --dry-run   # print the report of the last hour, send nothing
-piplon agent --join      # ask the hub for a token, keep it, then probe and send
-```
+The hub checks that this country is the one the host connects from. When it is not, the probe still joins and reports, but the map leaves it out until the maintainers verify it: open an issue that says why, a VPN or a host abroad for instance.
 
 Only targets of a public endpoint are reported: the Anthropic API, OpenAI, OpenRouter and Bedrock. A target behind any other host stays on your machine. The token is kept in `agent.token_file`; a host that has it runs `piplon agent` without `--join`. A report the hub cannot take is retried every 5 minutes, and an agent that was stopped sends the hours it missed, up to a day. The map shows a new probe after 24 hours of reports.
 

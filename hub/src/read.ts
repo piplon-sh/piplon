@@ -7,8 +7,8 @@ import { formatInstant } from "./report";
 const DAY = 86400;
 const HOUR = 3600;
 
-/** A probe is visible when it is not banned, and is official or has reported for 24 h. */
-export const VISIBLE = `a.banned = 0 AND (a.official = 1 OR (a.first_report IS NOT NULL AND a.first_report <= ?))`;
+/** A probe is visible when it is not banned, and is official or, with its country verified, has reported for 24 h. */
+export const VISIBLE = `a.banned = 0 AND (a.official = 1 OR (a.country_ok = 1 AND a.first_report IS NOT NULL AND a.first_report <= ?))`;
 
 export type MapState = "ok" | "slow" | "cache_miss" | "errors" | "down";
 export type Status = MapState | "no_data";

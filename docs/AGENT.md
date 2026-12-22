@@ -72,7 +72,7 @@ Schema `piplon.aggregate.v1`. This is the golden report the tests of `internal/a
 |---|---|---|
 | `schema` | `piplon.aggregate.v1` | nothing |
 | `agent.version` | the piplon version that measured the hour | which release you run |
-| `agent.city`, `agent.country` | the place you write in the agent block of your config, a city name and an ISO 3166-1 alpha-2 code; the map shows the city, never more | the city you chose to show; write a larger one if you prefer |
+| `agent.city`, `agent.country` | the place you write in the agent block of your config, a city name and an ISO 3166-1 alpha-2 code, or without them the place the hub detected when the probe joined; the map shows the city, never more | the city you chose to show; write a larger one if you prefer |
 | `hour` | the start of the hour, UTC | when you probe |
 | `targets[].endpoint` | the public service called: `anthropic`, `bedrock`, `openai` or `openrouter` | which providers you use |
 | `targets[].model` | the model name as the provider knows it | which models you use |
@@ -112,6 +112,7 @@ The agent runs `Validate` before it sends, so a report the hub would refuse neve
 ## How the agent sends it
 
 - **Joining.** `piplon agent --join` sends the hub the city and country of the config, `POST /v1/enroll`, and keeps the token it gets back in `piplon-agent.token`, mode 0600. The hub keeps only a hash of it.
+- **Where the probe is.** Cloudflare, which serves the hub, tells it the city and country an enrolment comes from, from its address. The hub keeps that country, never the address. Without `agent.city` and `agent.country`, the agent sends `{}` and the hub takes the detected city and country. The agent keeps them in `piplon-agent.token.place` and sends them in every report. With them, the hub compares the country with the detected one. A probe whose country does not match stays off the public map until the maintainers verify it, because a VPN, a proxy or a host rented abroad makes an honest probe look elsewhere. Official probes are not checked. A report always carries the country the probe joined in. To move to another country, join again.
 - **Pushing.** A few minutes after each hour ends, the agent builds that hour's report from its own store and sends it, `POST /v1/reports`, with the token in the `Authorization` header. Nothing else leaves the host, and nothing comes back but an acknowledgement.
 - **Counting.** A probe counts in the hour its first turn started. Its TTFT is the median of its turns', as everywhere in piplon; the percentiles are nearest-rank. Two configured targets with the same endpoint, model and region count as one.
 - **Missed hours.** A push that fails is tried again every 5 minutes; an agent that was stopped sends the hours it missed, up to a day. The same hour sent twice replaces the first.
