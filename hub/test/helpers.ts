@@ -19,10 +19,13 @@ export class Client {
     readonly env: Env,
     public now = GOLDEN_HOUR + 3600 + 60,
   ) {}
-  async call(method: string, path: string, opts: { body?: string; token?: string; ip?: string } = {}) {
+  async call(method: string, path: string, opts: { body?: string; token?: string; ip?: string; cf?: Record<string, string> } = {}) {
     const headers: Record<string, string> = { "cf-connecting-ip": opts.ip ?? "203.0.113.7" };
     if (opts.token) headers.authorization = `Bearer ${opts.token}`;
-    const res = await handle(new Request(`https://piplon.sh${path}`, { method, headers, body: opts.body }), this.env, this.now);
+    const req = new Request(`https://piplon.sh${path}`, { method, headers, body: opts.body });
+    // What Cloudflare adds to a request in production: where it came from.
+    if (opts.cf) Object.defineProperty(req, "cf", { value: opts.cf });
+    const res = await handle(req, this.env, this.now);
     const text = await res.text();
     let body: any = text;
     try {

@@ -19,7 +19,14 @@ import (
 
 func TestAgentNeedsAPlaceAndAToken(t *testing.T) {
 	path, _ := writeConfig(t, "anthropic", "https://api.anthropic.com", 5)
-	if _, err := execute(t, "agent", "-c", path); err == nil || !strings.Contains(err.Error(), "agent.city and agent.country are not set") {
+	if _, err := execute(t, "agent", "-c", path); err == nil || !strings.Contains(err.Error(), "run piplon agent --join") {
+		t.Errorf("%v", err)
+	}
+	if _, err := execute(t, "agent", "--dry-run", "-c", path); err == nil || !strings.Contains(err.Error(), "no city yet") {
+		t.Errorf("%v", err)
+	}
+	path, _ = writeConfig(t, "anthropic", "https://api.anthropic.com", 5, "agent: {city: Falkenstein}")
+	if _, err := execute(t, "agent", "-c", path); err == nil || !strings.Contains(err.Error(), "go together") {
 		t.Errorf("%v", err)
 	}
 	path, _ = writeConfig(t, "anthropic", "https://api.anthropic.com", 5, "agent: {city: Falkenstein, country: DE}")
@@ -47,7 +54,7 @@ func TestAgentJoinKeepsTheToken(t *testing.T) {
 	cfg := &config.Config{Agent: config.Agent{City: "Falkenstein", Country: "DE", Hub: hub.URL}}
 	path := filepath.Join(t.TempDir(), "piplon-agent.token")
 	var out bytes.Buffer
-	got, err := agentToken(t.Context(), cfg, path, true, &out)
+	got, _, err := agentToken(t.Context(), cfg, path, true, &out)
 	if err != nil || got != token || asked["city"] != "Falkenstein" || asked["country"] != "DE" {
 		t.Fatalf("%q %v %v", got, err, asked)
 	}
@@ -56,7 +63,7 @@ func TestAgentJoinKeepsTheToken(t *testing.T) {
 	}
 	// Joined: the token is read, the hub is not asked again.
 	hub.Close()
-	if again, err := agentToken(t.Context(), cfg, path, true, &out); err != nil || again != token {
+	if again, _, err := agentToken(t.Context(), cfg, path, true, &out); err != nil || again != token {
 		t.Errorf("%q %v", again, err)
 	}
 }
@@ -115,5 +122,50 @@ agent: {city: São Paulo, country: BR}
 		if strings.Contains(out[strings.Index(out, "{"):], never) {
 			t.Errorf("the report carries %q", never)
 		}
+	}
+}
+
+// Without agent.city, the agent takes the city the hub detected, keeps it
+// next to its token and reads it back on the next start.
+func TestAgentJoinDetected(t *testing.T) {
+	const token = "pt_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"
+	var asked map[string]string
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&asked)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = fmt.Fprintf(w, `{"agent":"ag_0123456789abcdef","token":%q,"city":"Nuremberg","country":"DE","detected":true,"country_verified":true}`, token)
+	}))
+	t.Cleanup(hub.Close)
+	cfg := &config.Config{Agent: config.Agent{Hub: hub.URL}}
+	path := filepath.Join(t.TempDir(), "piplon-agent.token")
+	var out bytes.Buffer
+	got, place, err := agentToken(t.Context(), cfg, path, true, &out)
+	if err != nil || got != token || len(asked) != 0 || place.City != "Nuremberg" || place.Country != "DE" {
+		t.Fatalf("%q %+v %v, asked %v", got, place, err, asked)
+	}
+	if !strings.Contains(out.String(), "found this city from the address of this host") {
+		t.Errorf("printed:\n%s", out.String())
+	}
+	hub.Close()
+	if _, again, err := agentToken(t.Context(), cfg, path, false, &out); err != nil || again != place {
+		t.Errorf("%+v %v", again, err)
+	}
+}
+
+// A country the hub could not verify is said plainly.
+func TestAgentJoinUnverified(t *testing.T) {
+	const token = "pt_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+		_, _ = fmt.Fprintf(w, `{"agent":"ag_0123456789abcdef","token":%q,"city":"Tokyo","country":"JP","detected":false,"country_verified":false}`, token)
+	}))
+	t.Cleanup(hub.Close)
+	cfg := &config.Config{Agent: config.Agent{City: "Tokyo", Country: "JP", Hub: hub.URL}}
+	var out bytes.Buffer
+	if _, _, err := agentToken(t.Context(), cfg, filepath.Join(t.TempDir(), "t"), true, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "does not connect from JP") || strings.Contains(out.String(), "after 24 hours") {
+		t.Errorf("printed:\n%s", out.String())
 	}
 }

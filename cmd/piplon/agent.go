@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/x/term"
@@ -40,11 +41,9 @@ counts and percentiles of the hour that ended: no key, no prompt, no answer,
 no URL, no target name (docs/AGENT.md). Only targets of a public endpoint are
 reported: the Anthropic API, OpenAI, OpenRouter and Bedrock.
 
-The config needs the city the map shows:
-
-  agent:
-    city: Falkenstein
-    country: DE
+The map shows the city and country of agent.city and agent.country. Without
+them, the hub detects both from the address the probe joins from, and the
+agent keeps them next to its token.
 
 --join asks the hub for a token the first time and keeps it in
 piplon-agent.token next to the store. --dry-run prints the report of the last
@@ -55,15 +54,15 @@ hour that ended, exactly as it would be sent, and sends nothing.`,
 			if err != nil {
 				return err
 			}
-			if cfg.Agent.City == "" || cfg.Agent.Country == "" {
-				return errors.New("agent.city and agent.country are not set: add the city the map shows to your config, for example\n" +
-					"  agent:\n    city: Falkenstein\n    country: DE")
-			}
-			if dry {
-				return agentDryRun(cmd.Context(), cfg, cmd.OutOrStdout(), cmd.ErrOrStderr())
-			}
 			tokenPath := agent.TokenFile(cfg.Agent.TokenFile, cfg.Store.Path)
-			token, err := agentToken(cmd.Context(), cfg, tokenPath, join, cmd.OutOrStdout())
+			if dry {
+				place, err := agentPlace(cfg, tokenPath)
+				if err != nil {
+					return err
+				}
+				return agentDryRun(cmd.Context(), cfg, place, cmd.OutOrStdout(), cmd.ErrOrStderr())
+			}
+			token, place, err := agentToken(cmd.Context(), cfg, tokenPath, join, cmd.OutOrStdout())
 			if err != nil {
 				return err
 			}
@@ -74,7 +73,7 @@ hour that ended, exactly as it would be sent, and sends nothing.`,
 					StateFile: tokenPath + ".last",
 					Log:       logFrom(ctx),
 					Build: func(ctx context.Context, hour time.Time) (aggregate.Report, error) {
-						return buildReport(ctx, db, cfg, sc, hour)
+						return buildReport(ctx, db, cfg, place, sc, hour)
 					},
 				}
 				p.Run(ctx)
@@ -95,33 +94,69 @@ hour that ended, exactly as it would be sent, and sends nothing.`,
 	return cmd
 }
 
-// agentToken reads the token, or with join asks the hub for one and keeps it.
-func agentToken(ctx context.Context, cfg *config.Config, path string, join bool, out io.Writer) (string, error) {
+// agentPlace is where the map shows this probe: agent.city and
+// agent.country, or the place the hub detected when it joined.
+func agentPlace(cfg *config.Config, tokenPath string) (agent.Place, error) {
+	if cfg.Agent.City != "" {
+		return agent.Place{City: cfg.Agent.City, Country: cfg.Agent.Country}, nil
+	}
+	p, err := agent.ReadPlace(agent.PlaceFile(tokenPath))
+	if errors.Is(err, fs.ErrNotExist) {
+		return agent.Place{}, errors.New("this probe has no city yet: run piplon agent --join for the hub to detect it, " +
+			"or set agent.city and agent.country")
+	}
+	return p, err
+}
+
+// agentToken reads the token and the place, or with join asks the hub for a
+// token, and for the place when the config has none, and keeps them.
+func agentToken(ctx context.Context, cfg *config.Config, path string, join bool, out io.Writer) (string, agent.Place, error) {
 	token, err := agent.ReadToken(path)
 	if !errors.Is(err, fs.ErrNotExist) {
-		return token, err
+		if err != nil {
+			return "", agent.Place{}, err
+		}
+		place, err := agentPlace(cfg, path)
+		return token, place, err
 	}
 	if !join {
-		return "", fmt.Errorf("this host has not joined the map (no %s): run piplon agent --join", path)
+		return "", agent.Place{}, fmt.Errorf("this host has not joined the map (no %s): run piplon agent --join", path)
 	}
-	id, token, err := agent.NewClient(cfg.Agent.Hub).Enrol(ctx, cfg.Agent.City, cfg.Agent.Country)
+	j, err := agent.NewClient(cfg.Agent.Hub).Enrol(ctx, agent.Place{City: cfg.Agent.City, Country: cfg.Agent.Country})
 	if err != nil {
-		return "", err
+		return "", agent.Place{}, err
 	}
-	if err := agent.WriteToken(path, token); err != nil {
-		return "", fmt.Errorf("joined as %s, but the token could not be kept: %w", id, err)
+	if err := agent.WriteToken(path, j.Token); err != nil {
+		return "", agent.Place{}, fmt.Errorf("joined as %s, but the token could not be kept: %w", j.Agent, err)
+	}
+	if cfg.Agent.City == "" {
+		if err := agent.WritePlace(agent.PlaceFile(path), j.Place); err != nil {
+			return "", agent.Place{}, fmt.Errorf("joined as %s, but its city could not be kept: %w", j.Agent, err)
+		}
 	}
 	host := cfg.Agent.Hub
 	if u, err := url.Parse(host); err == nil {
 		host = u.Host
 	}
-	_, err = fmt.Fprintf(out, "Joined %s as %s, in %s (%s). The token is in %s: keep it, it is what makes these reports yours.\n"+
-		"The map shows this probe after 24 hours of reports.\n", host, id, cfg.Agent.City, cfg.Agent.Country, path)
-	return token, err
+	var msg strings.Builder
+	fmt.Fprintf(&msg, "Joined %s as %s, in %s (%s).", host, j.Agent, j.Place.City, j.Place.Country)
+	if j.Detected {
+		fmt.Fprintf(&msg, " The hub found this city from the address of this host. To show another one, "+
+			"set agent.city and agent.country, remove %s and join again.", path)
+	}
+	fmt.Fprintf(&msg, "\nThe token is in %s. Keep it, it is what makes these reports yours.\n", path)
+	if !j.CountryVerified {
+		fmt.Fprintf(&msg, "This host does not connect from %s, so the map leaves the probe out until the maintainers of %s verify it. "+
+			"A VPN or a host abroad does that: say so in an issue.\n", j.Place.Country, host)
+	} else {
+		msg.WriteString("The map shows this probe after 24 hours of reports.\n")
+	}
+	_, err = io.WriteString(out, msg.String())
+	return j.Token, j.Place, err
 }
 
 // buildReport is the report of hour, from the store.
-func buildReport(ctx context.Context, db *store.DB, cfg *config.Config, sc *scenario.Scenario, hour time.Time) (aggregate.Report, error) {
+func buildReport(ctx context.Context, db *store.DB, cfg *config.Config, place agent.Place, sc *scenario.Scenario, hour time.Time) (aggregate.Report, error) {
 	samples, err := db.Samples(ctx, store.Query{Since: hour, Until: hour.Add(time.Hour + turnsGrace)})
 	if err != nil {
 		return aggregate.Report{}, err
@@ -130,13 +165,13 @@ func buildReport(ctx context.Context, db *store.DB, cfg *config.Config, sc *scen
 	if err != nil {
 		return aggregate.Report{}, err
 	}
-	return agent.Build(agent.Input{Hour: hour, Version: version.Version, City: cfg.Agent.City, Country: cfg.Agent.Country,
+	return agent.Build(agent.Input{Hour: hour, Version: version.Version, City: place.City, Country: place.Country,
 		Targets: cfg.Targets, Samples: samples, Incident: incidents, CacheFrom: sc.Cache.ExpectHitFromTurn}), nil
 }
 
 // agentDryRun prints the report of the last hour that ended, and says which
 // targets are never reported.
-func agentDryRun(ctx context.Context, cfg *config.Config, out, errw io.Writer) error {
+func agentDryRun(ctx context.Context, cfg *config.Config, place agent.Place, out, errw io.Writer) error {
 	sc, err := scenario.Load(cfg.Scenario)
 	if err != nil {
 		return err
@@ -147,7 +182,7 @@ func agentDryRun(ctx context.Context, cfg *config.Config, out, errw io.Writer) e
 	}
 	defer func() { _ = db.Close() }()
 	hour := time.Now().UTC().Truncate(time.Hour).Add(-time.Hour)
-	rep, err := buildReport(ctx, db, cfg, sc, hour)
+	rep, err := buildReport(ctx, db, cfg, place, sc, hour)
 	if err != nil {
 		return err
 	}

@@ -29,10 +29,25 @@ export async function enroll(req: Request, env: Env, now: number): Promise<Respo
     if (e instanceof JSONError) return fail(400, `body is not json: ${e.message}`, []);
     throw e;
   }
+  // The country Cloudflare places the request in, from its address. The
+  // address itself is never kept.
+  const seen = whereFrom(req);
+  const detected = city === undefined && country === undefined;
+  if (detected) {
+    if (!seen.city || !validCity(seen.city) || !seen.country || !validCountry(seen.country) || !knownCountry(seen.country)) {
+      return fail(400, "the hub could not tell the city of this host: set agent.city and agent.country", ["city", "country"]);
+    }
+    city = seen.city;
+    country = seen.country;
+  }
   const fields: string[] = [];
   if (typeof city !== "string" || !validCity(city)) fields.push("city");
   if (typeof country !== "string" || !validCountry(country) || !knownCountry(country)) fields.push("country");
   if (fields.length > 0) return fail(400, `bad ${fields.join(" and ")}`, fields);
+  // A country that differs from where the request came from keeps the probe
+  // off the public map until an admin verifies it. Without a country seen
+  // (a request Cloudflare could not place), there is nothing to compare.
+  const countryOK = seen.country === undefined || seen.country === country;
 
   const ip = req.headers.get("cf-connecting-ip") ?? "";
   const ipHash = await sha256Hex(env.IP_SALT + ip);
@@ -47,22 +62,36 @@ export async function enroll(req: Request, env: Env, now: number): Promise<Respo
   const place = resolvePlace(city as string, country as string);
   await env.DB.batch([
     env.DB.prepare(
-      "INSERT INTO agents (id, token_hash, city, country, lat, lon, created) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    ).bind(id, await sha256Hex(token), city, country, place?.lat ?? null, place?.lon ?? null, now),
+      `INSERT INTO agents (id, token_hash, city, country, lat, lon, created, country_seen, country_ok)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, await sha256Hex(token), city, country, place?.lat ?? null, place?.lon ?? null, now,
+      seen.country ?? null, countryOK ? 1 : 0),
     env.DB.prepare("INSERT INTO enrolments (ip_hash, at) VALUES (?, ?)").bind(ipHash, now),
   ]);
-  return json({ agent: id, token }, 201, { "cache-control": "no-store" });
+  return json(
+    { agent: id, token, city, country, detected, country_verified: countryOK },
+    201,
+    { "cache-control": "no-store" },
+  );
+}
+
+/** The city and country Cloudflare places a request in, when it can. */
+function whereFrom(req: Request): { city?: string; country?: string } {
+  const cf = (req as Request & { cf?: { city?: unknown; country?: unknown } }).cf;
+  const str = (v: unknown) => (typeof v === "string" && v !== "" && v !== "XX" && v !== "T1" ? v : undefined);
+  return { city: str(cf?.city), country: str(cf?.country) };
 }
 
 interface AgentRow {
   id: string;
   banned: number;
+  country: string;
 }
 
 export async function agentFor(db: DB, req: Request): Promise<AgentRow | null> {
   const m = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "");
   if (!m || !TOKEN_RE.test(m[1])) return null;
-  const row = await db.prepare("SELECT id, banned FROM agents WHERE token_hash = ?")
+  const row = await db.prepare("SELECT id, banned, country FROM agents WHERE token_hash = ?")
     .bind(await sha256Hex(m[1]))
     .first<AgentRow>();
   return row && AGENT_RE.test(row.id) ? row : null;
@@ -88,6 +117,9 @@ export async function report(req: Request, env: Env, now: number): Promise<Respo
   } catch (e) {
     if (e instanceof InvalidReport) return fail(400, e.message, e.fields);
     throw e;
+  }
+  if (rep.agent.country !== agent.country) {
+    return fail(400, `agent.country: this probe joined in ${agent.country}; join again to report from another country`, ["agent.country"]);
   }
   const hour = rep.hour.sec;
   if (hour + HOUR > now + 5 * 60) return fail(400, "hour: the hour is not over yet", ["hour"]);

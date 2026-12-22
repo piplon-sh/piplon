@@ -59,8 +59,7 @@ describe("reports", () => {
     r = await c.call("POST", "/v1/reports", {
       token,
       body: reportAt(GOLDEN_HOUR, (x) => {
-        x.agent.city = "Paris";
-        x.agent.country = "FR";
+        x.agent.city = "Munich";
         x.targets.pop();
       }),
     });
@@ -68,7 +67,7 @@ describe("reports", () => {
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM report_targets WHERE agent_id = ?").bind(agent).first<any>();
     expect(n.n).toBe(1);
     const a = await env.DB.prepare("SELECT city, country, lat, lon, first_report, last_hour FROM agents").first<any>();
-    expect(a).toMatchObject({ city: "Paris", country: "FR", lat: 48.9, lon: 2.35, last_hour: GOLDEN_HOUR });
+    expect(a).toMatchObject({ city: "Munich", country: "DE", lat: 48.1, lon: 11.6, last_hour: GOLDEN_HOUR });
   });
 
   it("answers 401 without a known token", async () => {
@@ -151,7 +150,7 @@ describe("visibility", () => {
     const { c, p, probes } = await setup();
     const admin = c.env.ADMIN_TOKEN!;
     const r = await c.call("POST", `/v1/admin/agents/${p.agent}/official`, { token: admin, body: '{"official": true}' });
-    expect(r.body).toEqual({ id: p.agent, official: true, banned: false });
+    expect(r.body).toEqual({ id: p.agent, official: true, banned: false, country_verified: true });
     const map = await probes();
     expect(map).toHaveLength(1);
     expect(map[0]).toMatchObject({ id: p.agent.slice(3, 11), city: "Frankfurt", country: "DE", official: true, hour: "2026-12-14T10:00:00Z" });
@@ -235,7 +234,7 @@ describe("admin", () => {
     expect((await c.call("GET", "/v1/admin/agents", { token: p.token })).status).toBe(401);
     const r = await c.call("GET", "/v1/admin/agents", { token: env.ADMIN_TOKEN });
     expect(r.body.agents).toEqual([
-      { id: p.agent, city: "Frankfurt", country: "DE", official: false, banned: false, created: expect.any(String), first_report: null, last_report: null, last_hour: null },
+      { id: p.agent, city: "Frankfurt", country: "DE", country_seen: null, country_verified: true, official: false, banned: false, created: expect.any(String), first_report: null, last_report: null, last_hour: null },
     ]);
     expect((await c.call("POST", "/v1/admin/agents/ag_0000000000000000/ban", { token: env.ADMIN_TOKEN })).status).toBe(404);
     expect((await c.call("POST", `/v1/admin/agents/${p.agent}/official`, { token: env.ADMIN_TOKEN, body: '{"official": 1}' })).status).toBe(400);
@@ -269,5 +268,67 @@ describe("stateOf", () => {
     expect(stateOf(12, 11, new Set(["errors"]))).toBe("errors");
     expect(stateOf(12, 0, none)).toBe("down");
     expect(stateOf(12, 12, new Set(["slow"]))).toBe("slow");
+  });
+});
+
+describe("where a probe is", () => {
+  it("takes the city and country Cloudflare saw when the probe gives none", async () => {
+    const env = newEnv();
+    const c = new Client(env);
+    const r = await c.call("POST", "/v1/enroll", { body: "{}", cf: { city: "Nuremberg", country: "DE" } });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ city: "Nuremberg", country: "DE", detected: true, country_verified: true });
+    const row = await env.DB.prepare("SELECT city, country, country_seen, country_ok, lat, lon FROM agents").first<any>();
+    expect(row).toEqual({ city: "Nuremberg", country: "DE", country_seen: "DE", country_ok: 1, lat: 49.45, lon: 11.1 });
+  });
+
+  it("asks for a city when Cloudflare could not tell one", async () => {
+    const c = new Client(newEnv());
+    for (const cf of [undefined as Record<string, string> | undefined, { country: "DE" }, { city: "Nuremberg", country: "XX" }, { city: "12", country: "DE" }]) {
+      const r = await c.call("POST", "/v1/enroll", { body: "{}", cf });
+      expect(r.status, JSON.stringify(cf)).toBe(400);
+      expect(r.body.error).toContain("set agent.city and agent.country");
+    }
+  });
+
+  it("keeps a probe whose country is not where it enrolled from off the map until verified", async () => {
+    const env = newEnv();
+    const c = new Client(env);
+    const r = await c.call("POST", "/v1/enroll", { body: '{"city":"Tokyo","country":"JP"}', cf: { city: "Paris", country: "FR" } });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ city: "Tokyo", country: "JP", detected: false, country_verified: false });
+    await c.call("POST", "/v1/reports", { token: r.body.token, body: reportAt(GOLDEN_HOUR, (x) => {
+      x.agent.city = "Tokyo";
+      x.agent.country = "JP";
+    }) });
+    c.now += 2 * DAY;
+    const ids = async () => (await c.call("GET", "/v1/map.json")).body.probes.map((p: any) => `ag_${p.id}`.slice(0, 11));
+    await c.call("POST", "/v1/reports", { token: r.body.token, body: reportAt(c.now - 3600 - 60, (x) => {
+      x.agent.city = "Tokyo";
+      x.agent.country = "JP";
+    }) });
+    expect(await ids()).not.toContain(r.body.agent.slice(0, 11));
+    const v = await c.call("POST", `/v1/admin/agents/${r.body.agent}/verify`, { token: "admin-secret-for-tests" });
+    expect(v.body).toMatchObject({ id: r.body.agent, country_verified: true });
+    expect(await ids()).toContain(r.body.agent.slice(0, 11));
+  });
+
+  it("verifies a country that matches, and one Cloudflare could not place", async () => {
+    const c = new Client(newEnv());
+    let r = await c.call("POST", "/v1/enroll", { body: '{"city":"Falkenstein","country":"DE"}', cf: { city: "Nuremberg", country: "DE" } });
+    expect(r.body.country_verified).toBe(true);
+    r = await c.call("POST", "/v1/enroll", { body: '{"city":"Falkenstein","country":"DE"}' });
+    expect(r.body.country_verified).toBe(true);
+  });
+
+  it("refuses a report from another country than the one the probe joined in", async () => {
+    const c = new Client(newEnv());
+    const { token } = await c.enroll();
+    const r = await c.call("POST", "/v1/reports", { token, body: reportAt(GOLDEN_HOUR, (x) => {
+      x.agent.city = "Paris";
+      x.agent.country = "FR";
+    }) });
+    expect(r.status).toBe(400);
+    expect(r.body.fields).toEqual(["agent.country"]);
   });
 });

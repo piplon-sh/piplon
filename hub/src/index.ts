@@ -32,7 +32,7 @@ export async function handle(req: Request, env: Env, now: number): Promise<Respo
   if (path.startsWith("/v1/admin/")) {
     if (!(await isAdmin(req, env))) return fail(401, "admin token required");
     if (path === "/v1/admin/agents") return only("GET") ?? listAgents(env);
-    const m = /^\/v1\/admin\/agents\/([^/]+)\/(ban|unban|official)$/.exec(path);
+    const m = /^\/v1\/admin\/agents\/([^/]+)\/(ban|unban|official|verify)$/.exec(path);
     if (m) return only("POST") ?? setFlag(req, env, m[1], m[2]);
     return fail(404, "not found");
   }
