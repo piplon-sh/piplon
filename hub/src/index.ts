@@ -17,6 +17,11 @@ const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
 
 export async function handle(req: Request, env: Env, now: number): Promise<Response> {
   const url = new URL(req.url);
+  // www.piplon.sh is the same site: send it to the bare domain, path and query kept.
+  if (url.hostname.startsWith("www.")) {
+    url.hostname = url.hostname.slice(4);
+    return Response.redirect(url.toString(), 301);
+  }
   const path = url.pathname;
   const method = req.method;
   const only = (m: string) => (method === m ? null : fail(405, `use ${m}`));

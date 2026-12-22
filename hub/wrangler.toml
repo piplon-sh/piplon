@@ -3,9 +3,13 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# The site and the API answer on piplon.sh. A route, not a custom domain:
-# the zone keeps its own DNS records, and the Worker answers every path.
-routes = [{ pattern = "piplon.sh/*", zone_name = "piplon.sh" }]
+# The site and the API answer on piplon.sh. Routes, not custom domains: the
+# zone keeps its own DNS records, and the Worker answers every path.
+# www.piplon.sh is redirected to piplon.sh by the Worker itself.
+routes = [
+  { pattern = "piplon.sh/*", zone_name = "piplon.sh" },
+  { pattern = "www.piplon.sh/*", zone_name = "piplon.sh" },
+]
 
 [[d1_databases]]
 binding = "DB"

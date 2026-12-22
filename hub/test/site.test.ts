@@ -105,3 +105,9 @@ it("inlines the mark of assets/", () => {
 it("escapes the five characters", () => {
   expect(esc(`<a href="x">&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
 });
+
+it("sends www.piplon.sh to piplon.sh, path and query kept", async () => {
+  const res = await handle(new Request("https://www.piplon.sh/v1/map.json?x=1"), newEnv(), 0);
+  expect(res.status).toBe(301);
+  expect(res.headers.get("location")).toBe("https://piplon.sh/v1/map.json?x=1");
+});

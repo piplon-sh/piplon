@@ -52,7 +52,7 @@ npx wrangler login     # once per machine
 npx wrangler deploy
 ```
 
-The Worker answers `piplon.sh/*` through a route. A Redirect Rule or Page Rule on the zone runs before Workers: none may send piplon.sh elsewhere.
+The Worker answers `piplon.sh/*` through a route, and `www.piplon.sh/*` through another, which it redirects to piplon.sh. A Redirect Rule or Page Rule on the zone runs before Workers: none may send piplon.sh elsewhere.
 
 The first deploy also needed the database, its tables and the two secrets:
 
