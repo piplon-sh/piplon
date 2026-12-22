@@ -3,15 +3,20 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# The site and the API answer on piplon.sh once the zone is on this account.
-# Uncomment at deploy time (see README.md).
-# routes = [{ pattern = "piplon.sh", custom_domain = true }]
+# The site and the API answer on piplon.sh. Routes, not custom domains: the
+# zone keeps its own DNS records, and the Worker answers every path.
+# www.piplon.sh is redirected to piplon.sh by the Worker itself.
+routes = [
+  { pattern = "piplon.sh/*", zone_name = "piplon.sh" },
+  { pattern = "www.piplon.sh/*", zone_name = "piplon.sh" },
+]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "piplon-hub"
-# Printed by `npx wrangler d1 create piplon-hub`; replace before the first deploy.
-database_id = "REPLACE_AT_DEPLOY"
+# The production database, from `npx wrangler d1 create piplon-hub`. Not a
+# secret: it is useless without the account's credentials.
+database_id = "58f89dec-be20-44b9-aac6-c51c60fc2865"
 migrations_dir = "migrations"
 
 # Secrets, set with `npx wrangler secret put <NAME>`, never written here:

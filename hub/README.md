@@ -45,20 +45,22 @@ The tests run the Worker's handler against an in-memory SQLite (`node:sqlite`, N
 
 ## Deploy
 
-Once, from `hub/`:
+piplon.sh runs on the Cloudflare account that holds the piplon.sh zone. `wrangler.toml` names its database and its route, so a deploy, from `hub/`, is:
 
 ```sh
-npx wrangler login
-npx wrangler d1 create piplon-hub           # copy database_id into wrangler.toml
+npx wrangler login     # once per machine
+npx wrangler deploy
+```
+
+The Worker answers `piplon.sh/*` through a route, and `www.piplon.sh/*` through another, which it redirects to piplon.sh. A Redirect Rule or Page Rule on the zone runs before Workers: none may send piplon.sh elsewhere.
+
+The first deploy also needed the database, its tables and the two secrets:
+
+```sh
+npx wrangler d1 create piplon-hub           # its id is in wrangler.toml
 npx wrangler d1 migrations apply piplon-hub --remote
 openssl rand -base64 32 | npx wrangler secret put ADMIN_TOKEN
 openssl rand -base64 32 | npx wrangler secret put IP_SALT
-```
-
-Then uncomment the `routes` line of `wrangler.toml` (the piplon.sh zone must be on the same account) and:
-
-```sh
-npx wrangler deploy
 ```
 
 A new migration goes in `migrations/000N_….sql` and is applied with `npx wrangler d1 migrations apply piplon-hub --remote` before the deploy that needs it.
