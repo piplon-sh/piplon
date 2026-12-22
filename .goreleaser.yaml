@@ -79,7 +79,10 @@ release:
   replace_existing_draft: true
   prerelease: auto
 
-brews:
+# A cask, not a formula: a formula without a bottle is built from source
+# as far as Homebrew knows, and refused when the Command Line Tools are
+# outdated. piplon is a prebuilt binary.
+homebrew_casks:
   - repository:
       owner: piplon-sh
       name: homebrew-tap
@@ -87,8 +90,14 @@ brews:
     homepage: https://github.com/piplon-sh/piplon
     description: Independent blackbox probe for LLM provider APIs
     license: Apache-2.0
-    test: |
-      system "#{bin}/piplon version"
+    hooks:
+      post:
+        # piplon is not notarized: without this, Gatekeeper may stop the
+        # binary Homebrew downloaded.
+        install_steps: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/piplon"]
+          end
 
 dockers:
   - image_templates: ["ghcr.io/piplon-sh/piplon:{{ .Version }}-amd64"]
