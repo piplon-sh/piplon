@@ -57,10 +57,10 @@ The first probe sets STATE, so a bad key shows as `down` at once; after that STA
 With Homebrew, on macOS or Linux:
 
 ```sh
-brew install piplon-sh/tap/piplon
+brew install --cask piplon-sh/tap/piplon
 ```
 
-Naming the formula in full is what makes Homebrew trust it: `brew install piplon` alone needs `brew trust --formula piplon-sh/tap/piplon` first. On macOS, Homebrew also wants up-to-date Command Line Tools; if it says they are too outdated, update them from Software Update.
+Naming the cask in full is what makes Homebrew trust it: `brew install --cask piplon` alone needs `brew trust --cask piplon-sh/tap/piplon` first. piplon is a cask since 0.2.0, so it needs no Command Line Tools. If you installed 0.1 with Homebrew, run `brew uninstall piplon` first.
 
 As a container image, for linux/amd64 and linux/arm64:
 

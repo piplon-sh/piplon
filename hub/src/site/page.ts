@@ -218,7 +218,7 @@ function joinCard(d: SiteData): string {
 <p class="title">Put your city on the map</p>
 <p class="sub">Run piplon against the providers you already use and add one hourly report to the map.</p>
 <pre class="mono"><span class="p">$ </span>piplon agent --join</pre>
-<p class="sub">Install it with <code>brew install piplon-sh/tap/piplon</code>. Joining the map needs piplon 0.2 or later.</p>
+<p class="sub">Install it with <code>brew install --cask piplon-sh/tap/piplon</code>. Joining the map needs piplon 0.2 or later.</p>
 <p class="sub">Only hourly counts leave your machine. Never your keys, prompts, answers or IP address. <a href="${AGENT_DOC}">See every field a probe sends</a>.</p>
 <div class="nums">
 <div><b>${n(d.stats.probes_on_map)}</b><span>probes on the map</span></div>
