@@ -209,7 +209,7 @@ None of this exists yet; it is the plan, in [docs/ROADMAP.md](docs/ROADMAP.md), 
 - **More notification channels**: email and PagerDuty.
 - **More providers**: Google Gemini ([#66](https://github.com/piplon-sh/piplon/issues/66)).
 - **OpenTelemetry export** (OTLP) and a Grafana dashboard, in v0.3.
-- **The public map**: `piplon agent --join` will push hourly aggregates, never keys, prompts or raw samples, to piplon.sh, a world map of probes, provider reliability and incidents, in v0.2.
+- **The public map**: piplon.sh, a world map of probes, provider reliability and incidents, in v0.2. `piplon agent --join` already sends it hourly aggregates, never keys, prompts or raw samples ([docs/AGENT.md](docs/AGENT.md)); the map itself is not online yet.
 
 ## Roadmap
 

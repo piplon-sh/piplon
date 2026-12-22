@@ -1,6 +1,6 @@
 # What a probe sends to the map
 
-`piplon agent --join` is planned for v0.2 ([ROADMAP.md](ROADMAP.md)) and does not exist yet. This page is its contract: the exact report a probe will push to piplon.sh once an hour, and everything it will never push. The code that checks a report, `internal/aggregate`, exists today, so the hub and the agent can be built against it and this promise cannot drift: a test fails when a field is added to the report without being added here.
+`piplon agent` probes as `piplon run` does and pushes piplon.sh one report an hour. This page is its contract: the exact report it sends, and everything it never sends. The code that checks a report, `internal/aggregate`, is the one the agent runs before it sends, so this promise cannot drift: a test fails when a field is added to the report without being added here. [CONFIG.md](CONFIG.md#joining-the-map) says how to join.
 
 ## The short version
 
@@ -107,4 +107,12 @@ The hub will call `aggregate.Decode`, the same function the tests use. It refuse
 - `0 <= p50 <= p90 <= 600000`; `0 <= hit <= expected <= probes`.
 - At most 16 incidents per target. An open incident opened in the hour; a closed one closed in the hour, after it opened.
 
-The agent will run `Validate` before it sends, so a report the hub would refuse never leaves the host, and `piplon agent --join --dry-run` will print the exact JSON instead of sending it.
+The agent runs `Validate` before it sends, so a report the hub would refuse never leaves the host, and `piplon agent --dry-run` prints the exact JSON of the last hour instead of sending it.
+
+## How the agent sends it
+
+- **Joining.** `piplon agent --join` sends the hub the city and country of the config, `POST /v1/enroll`, and keeps the token it gets back in `piplon-agent.token`, mode 0600. The hub keeps only a hash of it.
+- **Pushing.** A few minutes after each hour ends, the agent builds that hour's report from its own store and sends it, `POST /v1/reports`, with the token in the `Authorization` header. Nothing else leaves the host, and nothing comes back but an acknowledgement.
+- **Counting.** A probe counts in the hour its first turn started. Its TTFT is the median of its turns', as everywhere in piplon; the percentiles are nearest-rank. Two configured targets with the same endpoint, model and region count as one.
+- **Missed hours.** A push that fails is tried again every 5 minutes; an agent that was stopped sends the hours it missed, up to a day. The same hour sent twice replaces the first.
+- **Leaving.** Stop the agent and delete the token file. A token the hub refuses stops the pushes until the host joins again.

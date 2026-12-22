@@ -24,6 +24,7 @@ type Config struct {
 	Notify      Notify        `yaml:"notify"`
 	Store       Store         `yaml:"store"`
 	Serve       Serve         `yaml:"serve"`
+	Agent       Agent         `yaml:"agent"`
 }
 
 // Budget caps what probing may spend per day.
@@ -94,6 +95,22 @@ type Serve struct {
 	Listen string `yaml:"listen"`
 }
 
+// Agent places this host on the map for piplon agent. Nothing in it is
+// secret: the enrolment token is kept in TokenFile, not in the config.
+type Agent struct {
+	City    string `yaml:"city"`    // the city the map shows, as in aggregate.Agent
+	Country string `yaml:"country"` // ISO 3166-1 alpha-2, upper case
+	// Hub is where reports go. An https URL; http only to a loopback host,
+	// for a hub run locally.
+	Hub string `yaml:"hub"`
+	// TokenFile holds the token piplon agent --join got from the hub. Empty
+	// is piplon-agent.token next to the store.
+	TokenFile string `yaml:"token_file"`
+}
+
+// DefaultHub is the hub of piplon.sh.
+const DefaultHub = "https://piplon.sh"
+
 // DefaultListen is where piplon serve listens without serve.listen or
 // --listen: loopback only, so nothing is exposed to the network by default.
 const DefaultListen = "127.0.0.1:9464"
@@ -107,6 +124,7 @@ func defaults() *Config {
 		Concurrency: 4,
 		Budget:      Budget{DailyUSD: 5.00},
 		Store:       Store{Path: "./piplon.db", Retention: Duration(90 * 24 * time.Hour)},
+		Agent:       Agent{Hub: DefaultHub},
 	}
 }
 

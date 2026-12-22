@@ -117,6 +117,15 @@ func validate(cfg *Config, dropped []Target) []error {
 			add("", "serve.listen", err)
 		}
 	}
+	if a := cfg.Agent; a.City != "" && !cityRE.MatchString(a.City) {
+		add("", "agent.city", invalid("%q is not a city name: letters, spaces, . ' and -, up to 64", a.City))
+	}
+	if a := cfg.Agent; a.Country != "" && !countryRE.MatchString(a.Country) {
+		add("", "agent.country", invalid("%q is not a country code: two upper-case letters, such as DE", a.Country))
+	}
+	if !isHubURL(cfg.Agent.Hub) {
+		add("", "agent.hub", invalid("must be an https URL, or http to a loopback host"))
+	}
 	if len(cfg.Targets) == 0 {
 		add("", "targets", required("at least one target is required"))
 	}
@@ -287,6 +296,31 @@ func checkInterval(d time.Duration) error {
 		return invalid("%v is outside 10s..1h", d)
 	}
 	return nil
+}
+
+// The place rules of a report, from internal/aggregate, which config cannot
+// import: internal/agent tests that both agree.
+var (
+	cityRE    = regexp.MustCompile(`^\p{L}[\p{L} .'-]{0,63}$`)
+	countryRE = regexp.MustCompile(`^[A-Z]{2}$`)
+)
+
+// ValidCity and ValidCountry are the place rules config applies.
+func ValidCity(s string) bool    { return cityRE.MatchString(s) }
+func ValidCountry(s string) bool { return countryRE.MatchString(s) }
+
+// isHubURL accepts https, and http only to a loopback host: reports carry
+// the agent's token.
+func isHubURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	if u.Scheme == "https" {
+		return true
+	}
+	ip := net.ParseIP(u.Hostname())
+	return u.Scheme == "http" && (u.Hostname() == "localhost" || (ip != nil && ip.IsLoopback()))
 }
 
 func isHTTPURL(raw string) bool {

@@ -44,6 +44,8 @@ func TestParseMinimalAppliesDefaults(t *testing.T) {
 		{"budget", cfg.Budget.DailyUSD, 5.00},
 		{"store.path", cfg.Store.Path, "./piplon.db"},
 		{"serve.listen", cfg.Serve.Listen, ""},
+		{"agent.hub", cfg.Agent.Hub, "https://piplon.sh"},
+		{"agent.city", cfg.Agent.City, ""},
 		{"store.retention", cfg.Store.Retention, Duration(90 * 24 * time.Hour)},
 		{"target interval", cfg.Targets[0].Interval, 5 * time.Minute},
 		{"target key", cfg.Targets[0].Key.Reveal(), "sk-test"},
@@ -372,6 +374,24 @@ func TestParseErrors(t *testing.T) {
 			yaml:    target(okTarget) + "serve:\n  listen: localhost\n",
 			wantErr: ErrInvalid,
 			wantMsg: `serve.listen: "localhost" is not a host:port address`,
+		},
+		{
+			name:    "agent city invalid",
+			yaml:    target(okTarget) + "agent:\n  city: '<b>Paris'\n  country: FR\n",
+			wantErr: ErrInvalid,
+			wantMsg: `agent.city: "<b>Paris" is not a city name`,
+		},
+		{
+			name:    "agent country lower case",
+			yaml:    target(okTarget) + "agent:\n  city: Paris\n  country: fr\n",
+			wantErr: ErrInvalid,
+			wantMsg: `agent.country: "fr" is not a country code`,
+		},
+		{
+			name:    "agent hub over plain http",
+			yaml:    target(okTarget) + "agent:\n  hub: http://piplon.sh\n",
+			wantErr: ErrInvalid,
+			wantMsg: "agent.hub: must be an https URL, or http to a loopback host",
 		},
 		{
 			name:    "notify url invalid",

@@ -47,6 +47,15 @@ func newRunCmd() *cobra.Command {
 // run probes until ctx is cancelled, storing every outcome. A non-nil view
 // shows the live table.
 func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) error {
+	return runWith(ctx, path, log, view, nil)
+}
+
+// sidecar starts work beside the probes, such as piplon agent's hourly push,
+// once the store is open. It runs until ctx ends.
+type sidecar func(ctx context.Context, cfg *config.Config, sc *scenario.Scenario, db *store.DB)
+
+// runWith is run, with side started beside the probes when it is not nil.
+func runWith(ctx context.Context, path string, log *slog.Logger, view *liveTable, side sidecar) error {
 	cfg, err := loadConfig(path, nil)
 	if err != nil {
 		return err
@@ -112,6 +121,9 @@ func run(ctx context.Context, path string, log *slog.Logger, view *liveTable) er
 		})
 	}
 	wg.Go(func() { disp.Run(ctx) })
+	if side != nil {
+		wg.Go(func() { side(ctx, cfg, sc, db) })
+	}
 
 	sched := &probe.Scheduler{
 		Scenario:    sc,

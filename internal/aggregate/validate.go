@@ -48,6 +48,13 @@ const (
 	maxTTFT      = 10 * 60 * 1000 // ms
 )
 
+// ValidCity reports whether s is a city name a report may carry.
+func ValidCity(s string) bool { return cityRE.MatchString(s) }
+
+// ValidCountry reports whether s is an ISO 3166-1 alpha-2 code as a report
+// carries it: two upper-case letters.
+func ValidCountry(s string) bool { return countryRE.MatchString(s) }
+
 var (
 	versionRE  = regexp.MustCompile(`^[0-9A-Za-z.+()-]{1,64}$`)
 	cityRE     = regexp.MustCompile(`^\p{L}[\p{L} .'-]{0,63}$`)

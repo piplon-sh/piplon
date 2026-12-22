@@ -5,14 +5,15 @@ How piplon is built. Short on purpose. If something here and the code disagree, 
 ## Shape
 
 ```
-cmd/piplon/            CLI (cobra): init, run, check, serve, scenario, version; the table, config loading
+cmd/piplon/            CLI (cobra): init, run, check, serve, agent, scenario, version; the table, config loading
 internal/config/       piplon.yaml: parsing, ${VAR} expansion, validation, defaults
 internal/scenario/     versioned request scenarios, YAML to typed struct, deterministic rendering
 internal/probe/        one probe = one scenario against one target; adapters (anthropic, openai, bedrock), scheduler, budget, compare groups
 internal/store/        SQLite, migrations, raw samples, incidents, target states, notification outbox, retention
 internal/analyze/      baselines, state machine, incident open/close, probable cause, direct vs gateway comparison
 internal/notify/       Slack, Discord, generic webhook
-internal/aggregate/    the report piplon agent --join will send to the map: type, validation, golden (docs/AGENT.md)
+internal/aggregate/    the report piplon agent sends to the map: type, validation, golden (docs/AGENT.md)
+internal/agent/        piplon agent: the hourly report built from the store, enrolment, the push
 internal/serve/        local HTTP: dashboard, /metrics, /api/v1, /healthz, /readyz
 internal/version/      the version printed by -v and piplon version
 scenarios/             shipped scenario files, embedded in the binary; a change in content is a new version
@@ -23,7 +24,9 @@ docs/                  this folder, and the tests that keep it true
 
 Data flow: scheduler, probe, sample, store, analyze, incident, notify. `serve` only reads the store.
 
-Planned, not built yet: email and PagerDuty in `internal/notify`, a `google` adapter, and `piplon agent`, the same loop plus an outbound-only push of hourly aggregates (see [ROADMAP.md](ROADMAP.md)). What it will send is fixed already, in `internal/aggregate` and [AGENT.md](AGENT.md).
+`piplon agent` is the same loop plus an outbound-only push of hourly aggregates; what it sends is fixed in `internal/aggregate` and [AGENT.md](AGENT.md).
+
+Planned, not built yet: email and PagerDuty in `internal/notify`, a `google` adapter (see [ROADMAP.md](ROADMAP.md)).
 
 ## Decisions that are settled
 
@@ -37,7 +40,7 @@ Change these with an ADR in `docs/adr/` (the folder starts with the first one), 
 - **Budget cap on by default.** `budget.daily_usd` defaults to 5.00. Reaching it stops probing and is reported as its own state, not as an outage.
 - **Baseline before alerting.** Nothing "slow" fires before 24 h of history for that target. Hard failures (5xx, timeouts, model gone) fire immediately, and so does one comparison that needs no history: a gateway (`compare_with`) that misses a prompt cache its direct target read in the same cycle is `cache_miss` at once.
 - **TTFT is measured from request fully written to first content delta.** Not first byte.
-- **No telemetry.** piplon sends nothing but the probes and the notifications you configure. The planned `agent --join` will be opt-in and send aggregates only.
+- **No telemetry.** piplon sends nothing but the probes and the notifications you configure. `piplon agent` is opt-in and sends aggregates only.
 - **The dashboard is server-rendered.** HTML plus htmx. No SPA.
 
 ## Dependencies

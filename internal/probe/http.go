@@ -28,6 +28,9 @@ const (
 // the scenario asks for text, and there is nothing to carry forward.
 const errToolCall = "tool call instead of text"
 
+// ToolCall reports whether the turn answered with a tool call and no text.
+func (t Turn) ToolCall() bool { return t.Error == errToolCall }
+
 // errRefused starts the error of a turn the model declined to answer, with
 // the provider's category after a colon when it gives one ("refused: bio").
 // It is not an empty reply: the model did answer, with a refusal.

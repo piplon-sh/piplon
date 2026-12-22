@@ -82,8 +82,7 @@ func Classify(o probe.Outcome, base Stats, learned bool, cacheFrom int) Verdict 
 // expectation. i is the turn's index.
 func failure(i int, t probe.Turn) (State, string) {
 	switch {
-	case (t.HTTPStatus == 404 || t.ProviderError == "not_found_error" || t.ProviderError == "model_not_found" || bedrockGone(t)) &&
-		!bedrockAccountNotReady(t):
+	case ModelGone(t):
 		return Gone, fmt.Sprintf("turn %d: %s", i+1, t.Error)
 	case t.Refused():
 		return Refused, fmt.Sprintf("turn %d: %s", i+1, t.Error)
@@ -100,6 +99,24 @@ func failure(i int, t probe.Turn) (State, string) {
 	}
 	return OK, ""
 }
+
+// ModelGone reports whether a turn says the model is not found, as opposed to a
+// Bedrock account not yet cleared to use it.
+func ModelGone(t probe.Turn) bool {
+	return (t.HTTPStatus == 404 || t.ProviderError == "not_found_error" || t.ProviderError == "model_not_found" || bedrockGone(t)) &&
+		!bedrockAccountNotReady(t)
+}
+
+// Failed reports whether the turn at index i failed: it did not complete,
+// or missed its expectation.
+func Failed(i int, t probe.Turn) bool {
+	s, _ := failure(i, t)
+	return s != OK
+}
+
+// CacheState is a probe's cache verdict: "hit", "miss", or "-" when the
+// scenario expects no cache read from it.
+func CacheState(turns []probe.Turn, cacheFrom int) string { return cacheState(turns, cacheFrom) }
 
 // cacheState is hit when every completed turn from cacheFrom read the cache,
 // the same rule Learn uses.
