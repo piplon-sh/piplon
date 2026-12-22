@@ -8,6 +8,7 @@ import { PUBLIC_CACHE, fail, json } from "./http";
 import { enroll, report } from "./ingest";
 import { dataset, incidents, mapProbes, providers, toCSV } from "./read";
 import { formatInstant } from "./report";
+import { loadSite, renderPage } from "./site/page";
 
 export type { Env } from "./db";
 
@@ -57,6 +58,18 @@ export async function handle(req: Request, env: Env, now: number): Promise<Respo
           ...PUBLIC_CACHE,
         },
       });
+  }
+  if (path === "/") {
+    return new Response(renderPage(await loadSite(env.DB, now)), {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy":
+          "default-src 'none'; style-src 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        ...PUBLIC_CACHE,
+      },
+    });
   }
   if (path.startsWith("/v1/")) return fail(404, "not found");
   return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });

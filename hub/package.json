@@ -4,13 +4,18 @@
   "type": "module",
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "topojson-client": "^3.1.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
+    "world-atlas": "^2.0.2",
     "wrangler": "^4.176.2"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "demo": "npm run demo:seed && wrangler dev --persist-to .wrangler/demo --port 8788 --var ADMIN_TOKEN:demo-admin --var IP_SALT:demo-salt",
+    "demo:seed": "wrangler d1 migrations apply piplon-hub --local --persist-to .wrangler/demo && wrangler d1 execute piplon-hub --local --persist-to .wrangler/demo --file scripts/seed-demo.sql",
+    "landmask": "node scripts/build-landmask.mjs"
   }
 }
