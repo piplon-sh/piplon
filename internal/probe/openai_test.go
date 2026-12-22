@@ -279,3 +279,34 @@ func TestOpenAICacheWriteTokens(t *testing.T) {
 		t.Errorf("turn 1: in=%d read=%d write=%d, want 23, 0 and 1990", turn.InputTokens, turn.CacheReadTokens, turn.CacheWriteTokens)
 	}
 }
+
+func TestOpenAIOutputLimit(t *testing.T) {
+	_, o := newFakeOpenAI(t, openaiFixtureKey, reply{status: 200, fixture: "output_limit.sse"})
+	res := o.Probe(t.Context(), loadScenario(t))
+	if len(res.Turns) != 1 {
+		t.Fatalf("got %d turns, want 1: a cut answer is no history to replay", len(res.Turns))
+	}
+	turn := res.Turns[0]
+	if want := "output limit reached: 20 of 20 output tokens"; turn.Error != want || !turn.OutputLimit() || turn.ReasoningLimit() || turn.ExpectOK {
+		t.Errorf("got Error %q, OutputLimit %v, ExpectOK %v; want %q, true, false", turn.Error, turn.OutputLimit(), turn.ExpectOK, want)
+	}
+}
+
+func TestOpenAIOutputLimitNamesTheTargetLimit(t *testing.T) {
+	_, o := newFakeOpenAI(t, openaiFixtureKey, reply{status: 200, fixture: "output_limit.sse"})
+	o.MaxOutputTokens = 64
+	turn := o.Probe(t.Context(), loadScenario(t)).Turns[0]
+	if want := "output limit reached: 20 of 64 output tokens"; turn.Error != want {
+		t.Errorf("got %q, want %q", turn.Error, want)
+	}
+}
+
+func TestOpenAIOutputLimitAfterTheExpectationIsASuccess(t *testing.T) {
+	r := openaiOK()
+	r[0].fixture = "output_limit_met.sse"
+	_, o := newFakeOpenAI(t, openaiFixtureKey, r...)
+	res := o.Probe(t.Context(), loadScenario(t))
+	if len(res.Turns) != 3 || res.Turns[0].Error != "" || !res.Turns[0].ExpectOK {
+		t.Fatalf("want 3 turns, turn 1 a success, got %+v", res.Turns)
+	}
+}

@@ -117,7 +117,7 @@ func (o *OpenAI) Probe(ctx context.Context, s *scenario.Scenario) Result {
 		msgs = append(msgs, o.message(st.Role, st.Content, i == 0))
 		turn, reply := o.turn(ctx, s, msgs)
 		turn.Error = redact(turn.Error, o.Key) // transport errors too
-		turn.ExpectOK = turn.Error == "" && strings.Contains(reply, st.Expect.Contains)
+		judge(&turn, reply, st.Expect.Contains, maxOutput(o.MaxOutputTokens, s))
 		res.Turns = append(res.Turns, turn)
 		if turn.Error != "" {
 			break
@@ -257,6 +257,8 @@ func readOpenAIStream(ctx context.Context, body io.Reader, turn *Turn, wrote fun
 		turn.Error = errToolCall
 	case text.Len() == 0:
 		turn.Error = "empty reply"
+	case finish == "length":
+		turn.Error = errOutputLimit // judged against the expectation by judge
 	}
 	return text.String()
 }

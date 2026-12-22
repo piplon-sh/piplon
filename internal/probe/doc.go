@@ -71,6 +71,15 @@
 // content_filtered is "refused: <reason>"; max_tokens with only reasoning is
 // errReasoningLimit.
 //
+// An answer with text that stops on the output limit (stop_reason
+// "max_tokens" on Anthropic, finish_reason "length" on OpenAI-compatible
+// APIs, stopReason "max_tokens" on Bedrock) is judged like any other: when it
+// met its expectation it is a success. When it missed it, the turn records
+// "output limit reached: N of M output tokens", N written of the M the
+// request allowed, instead of a bare missed expectation, and the conversation
+// ends, since a cut answer is no history to replay. Turn.OutputLimit reports
+// it.
+//
 // All adapters take MaxOutputTokens, which replaces the scenario's output
 // limit, and OpenAI takes ReasoningEffort, sent as reasoning_effort; zero
 // values send the scenario's request unchanged. The Budget estimate prices a
