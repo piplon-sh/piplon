@@ -91,7 +91,13 @@
 // a confirmed change of state updates its state and cause; back to ok, it is
 // closed as resolved. Status.Event and Status.Incident report what the latest
 // probe did. Each event is queued, in the same transaction, for the channels
-// given to New. A store error leaves the incident as it was and the next
+// given to New, with one exception, so that one provider outage sends one
+// alert: a gateway incident that opens while the direct target's incident
+// reports the same outage (Verdict.Covered) is quiet. It is stored and shown
+// like any other, but its events are queued for no channel until the gateway
+// fails on its own, when its next event, an update, is notified; a quiet
+// incident closes unnotified. Quiet is not kept across a restart: a resumed
+// incident is notified. A store error leaves the incident as it was and the next
 // probe tries again.
 //
 // Every probe also saves the target's state in the store: State, Since and

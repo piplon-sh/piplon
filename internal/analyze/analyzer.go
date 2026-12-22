@@ -32,6 +32,10 @@ type target struct {
 	learned  time.Time // zero until the first successful learn
 	status   Status
 	incident *store.Incident // the open one, nil when none
+	// quiet is true while the open incident has not been notified: it
+	// opened while the direct target's incident already reported the same
+	// outage, and nothing since has made it news of its own.
+	quiet bool
 }
 
 // Event is what a probe did to a target's incident.
@@ -103,32 +107,36 @@ func (a *Analyzer) Observe(ctx context.Context, o probe.Outcome) (Status, error)
 func (t *target) track(ctx context.Context, a *Analyzer, o probe.Outcome) error {
 	st, inc := &t.status, t.incident
 	state := t.state(o, a.scenario)
+	covered := st.Last.Covered != 0
 	switch {
 	case inc == nil && st.State != OK && st.Streak >= Confirm:
 		next := store.Incident{Target: o.Target, Scenario: a.scenario, State: string(st.State),
 			Cause: st.Last.Cause, Detail: st.Last.Detail, Opened: o.Start, Updated: o.Start}
-		id, err := a.db.OpenIncident(ctx, next, a.channels, &state)
+		id, err := a.db.OpenIncident(ctx, next, a.notified(covered), &state)
 		if err != nil {
 			return fmt.Errorf("analyze %s: %w", o.Target, err)
 		}
 		next.ID = id
-		t.incident, st.Event = &next, Opened
+		t.incident, t.quiet, st.Event = &next, covered, Opened
 	case inc != nil && st.State == OK:
 		closed := *inc
 		closed.Closed, closed.CloseCause, closed.Resolved = o.Start, closeRecovered, true
 		state.IncidentID = 0
-		if err := a.db.CloseIncident(ctx, closed, a.channels, &state); err != nil {
+		if err := a.db.CloseIncident(ctx, closed, a.notified(t.quiet), &state); err != nil {
 			return fmt.Errorf("analyze %s: %w", o.Target, err)
 		}
-		t.incident, st.Event, st.Incident = nil, Closed, closed
+		t.incident, t.quiet, st.Event, st.Incident = nil, false, Closed, closed
 		return nil
-	case inc != nil && string(st.State) != inc.State:
+	case inc != nil && (string(st.State) != inc.State || t.quiet && !covered && st.Last.State == st.State):
+		// A state change, or a quiet incident the direct target no longer
+		// reports: its outage is now the gateway's own, and is notified.
 		next := *inc
 		next.State, next.Cause, next.Detail, next.Updated = string(st.State), st.Last.Cause, st.Last.Detail, o.Start
-		if err := a.db.UpdateIncident(ctx, next, a.channels, &state); err != nil {
+		quiet := t.quiet && covered
+		if err := a.db.UpdateIncident(ctx, next, a.notified(quiet), &state); err != nil {
 			return fmt.Errorf("analyze %s: %w", o.Target, err)
 		}
-		*inc, st.Event = next, Updated
+		*inc, t.quiet, st.Event = next, quiet, Updated
 	default:
 		if err := a.db.SaveTargetState(ctx, state); err != nil {
 			return fmt.Errorf("analyze %s: %w", o.Target, err)
@@ -139,6 +147,14 @@ func (t *target) track(ctx context.Context, a *Analyzer, o probe.Outcome) error 
 		st.Incident = *t.incident
 	}
 	return nil
+}
+
+// notified is the channels an incident event goes to: none while quiet.
+func (a *Analyzer) notified(quiet bool) []string {
+	if quiet {
+		return nil
+	}
+	return a.channels
 }
 
 // state is what the store keeps of the target after probe o. Its

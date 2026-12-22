@@ -156,3 +156,96 @@ func TestCauses(t *testing.T) {
 		}
 	}
 }
+
+// outbox drains the notifications due, delivering each, and returns them as
+// "target event".
+func outbox(t *testing.T, db *store.DB) []string {
+	t.Helper()
+	var got []string
+	for {
+		due, err := db.Due(t.Context(), monday.Add(24*time.Hour), 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(due) == 0 {
+			return got
+		}
+		for _, n := range due {
+			got = append(got, n.Incident.Target+" "+n.Event)
+			_ = db.Delivered(t.Context(), n.ID, monday)
+		}
+	}
+}
+
+// cycle observes the direct target's probe, then the gateway's compared with
+// it in the same cycle, n minutes after monday.
+func cycle(t *testing.T, a *Analyzer, n int, direct, gateway probe.Outcome) Status {
+	t.Helper()
+	direct.Target, gateway.Target = "direct", "gateway"
+	direct, gateway = at(direct, n), at(gateway, n)
+	gateway.Peer = &direct
+	if _, err := a.Observe(t.Context(), direct); err != nil {
+		t.Fatal(err)
+	}
+	st, err := a.Observe(t.Context(), gateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+func TestAnOutageOnBothPathsIsNotifiedOnce(t *testing.T) {
+	db := openStore(t)
+	a := New(db, "standard-v1", 2, []string{"slack"})
+	ok := outcome(turn(1000*ms, 0), turn(900*ms, 4000), turn(900*ms, 4000))
+	down := outcome(overloaded)
+	for i := range Confirm {
+		cycle(t, a, i, down, down)
+	}
+	if got := outbox(t, db); len(got) != 1 || got[0] != "direct opened" {
+		t.Fatalf("outbox: got %v, want the direct incident only", got)
+	}
+	if open, _ := db.OpenIncidents(t.Context()); len(open) != 2 {
+		t.Errorf("got %d open incidents, want both: the gateway's stays in the store", len(open))
+	}
+	for i := range Confirm {
+		cycle(t, a, Confirm+i, ok, ok)
+	}
+	if got := outbox(t, db); len(got) != 1 || got[0] != "direct closed" {
+		t.Errorf("outbox: got %v, want the direct close only", got)
+	}
+}
+
+func TestAGatewayStillDownAfterTheDirectPathRecoversIsNotified(t *testing.T) {
+	db := openStore(t)
+	a := New(db, "standard-v1", 2, []string{"slack"})
+	ok := outcome(turn(1000*ms, 0), turn(900*ms, 4000), turn(900*ms, 4000))
+	down := outcome(overloaded)
+	n := 0
+	for range Confirm {
+		cycle(t, a, n, down, down)
+		n++
+	}
+	_ = outbox(t, db)
+	var st Status
+	for range Confirm {
+		st = cycle(t, a, n, ok, down)
+		n++
+	}
+	// The gateway's outage is news from the first cycle the direct path
+	// answers, before the direct incident closes.
+	got := outbox(t, db)
+	if len(got) != 2 || got[0] != "gateway updated" || got[1] != "direct closed" {
+		t.Fatalf("outbox: got %v, want the gateway's own outage, then the direct close", got)
+	}
+	if st.Incident.Cause == "" || st.Last.Covered != 0 {
+		t.Errorf("gateway: %+v, want its own cause, no longer covered", st.Incident)
+	}
+	for range Confirm {
+		cycle(t, a, n, ok, ok)
+		n++
+	}
+	if got := outbox(t, db); len(got) != 1 || got[0] != "gateway closed" {
+		t.Errorf("outbox: got %v, want the gateway close, now that it was notified", got)
+	}
+}

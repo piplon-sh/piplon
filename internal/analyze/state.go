@@ -46,6 +46,10 @@ type Verdict struct {
 	Detail string // what was measured, empty when ok
 	Cause  string // the probable cause, empty when ok
 	Cache  string // hit, miss, or - when no cache turn completed or none is expected
+	// Covered is the direct target's open incident that already reports
+	// this failure, set by Compare when the gateway and the direct path
+	// fail together; 0 otherwise.
+	Covered int64
 }
 
 // Classify judges one probe that was sent. Failures come first and need no
