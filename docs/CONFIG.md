@@ -101,7 +101,7 @@ The budget counts what each probe cost, and reserves a high estimate at these pr
 
 ## Comparing a gateway
 
-`compare_with` names the target a gateway is compared with, usually the direct path to the same model. Both are then probed in the same cycle, and the gateway's probable causes say which hop is at fault; the README's [Direct vs gateway](../README.md#direct-vs-gateway) shows what they say. piplon refuses:
+`compare_with` names the target a gateway is compared with, usually the direct path to the same model. Both are then probed in the same cycle, and the gateway's probable causes say which hop is at fault; when the provider fails on both paths, only the direct target's incident is notified, and the gateway's is notified once it fails on its own; the README's [Direct vs gateway](../README.md#direct-vs-gateway) shows what they say. piplon refuses:
 
 - a target compared with itself, or with a name that is not a target;
 - a target compared with one that is itself compared with another;

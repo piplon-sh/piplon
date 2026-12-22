@@ -48,6 +48,7 @@ func Compare(v Verdict, turns []probe.Turn, usual time.Duration, p Peer) Verdict
 			ref += fmt.Sprintf(", incident #%d", p.Incident)
 		}
 		v.Cause = fmt.Sprintf("the provider fails on the direct path too (%s): %s", ref, d.Cause)
+		v.Covered = p.Incident
 	case v.State.Hard():
 		v.Cause = fmt.Sprintf("only the gateway path fails: %s answered in the same cycle (%s)", p.Target, v.Cause)
 	case v.State == Slow && d.State == Slow:
