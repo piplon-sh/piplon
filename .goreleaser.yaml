@@ -38,6 +38,13 @@ signs:
     args: ["sign-blob", "--yes", "--output-certificate=${certificate}", "--output-signature=${signature}", "${artifact}"]
     artifacts: checksum
 
+git:
+  # The previous tag, where the release notes start, is the last final
+  # release: a rehearsal vX.Y.0-rc.N is skipped. With no final release
+  # before, there is none and the notes list every commit.
+  ignore_tags:
+    - "v*-rc.*"
+
 changelog:
   use: github
   sort: asc

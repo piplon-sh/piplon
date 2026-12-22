@@ -51,7 +51,8 @@ Each item ends with something a reader sees in ten seconds: a figure, a table li
 - [x] Say when an answer stopped on the output token limit ([#103](https://github.com/piplon-sh/piplon/issues/103))
 - [x] One alert when a direct target and its gateway fail together ([#63](https://github.com/piplon-sh/piplon/issues/63))
 - [x] Interactive `piplon init` ([#92](https://github.com/piplon-sh/piplon/issues/92))
-- [ ] Release pipeline: release notes after an `-rc` tag ([#91](https://github.com/piplon-sh/piplon/issues/91)), `homebrew_casks` instead of `brews` ([#93](https://github.com/piplon-sh/piplon/issues/93))
+- [x] Release pipeline: release notes after an `-rc` tag ([#91](https://github.com/piplon-sh/piplon/issues/91))
+- [ ] Release pipeline: `homebrew_casks` instead of `brews` ([#93](https://github.com/piplon-sh/piplon/issues/93))
 
 ### The map
 
