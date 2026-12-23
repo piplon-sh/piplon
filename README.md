@@ -60,7 +60,7 @@ With Homebrew, on macOS or Linux:
 brew install --cask piplon-sh/tap/piplon
 ```
 
-Naming the cask in full is what makes Homebrew trust it: `brew install --cask piplon` alone needs `brew trust --cask piplon-sh/tap/piplon` first. piplon is a cask since 0.2.0, so it needs no Command Line Tools. If you installed 0.1 with Homebrew, run `brew uninstall piplon` first.
+Naming the cask in full is what makes Homebrew trust it: `brew install --cask piplon` alone needs `brew trust --cask piplon-sh/tap/piplon` first. piplon is a cask since 0.2.0, so it needs no Command Line Tools. If you installed 0.1 with Homebrew, run `brew uninstall --formula piplon` first: with the formula still there, Homebrew installs the cask but keeps the 0.1 binary on your PATH.
 
 As a container image, for linux/amd64 and linux/arm64:
 
