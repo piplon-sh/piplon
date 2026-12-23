@@ -26,7 +26,7 @@ Read this before relying on a section. What names a release was checked on its r
 | systemd unit | **no** | not run on a Linux host; check it with `systemd-analyze verify piplon.service` |
 | Published images | yes | `0.1.0-rc.1` pulled without logging in; `piplon version` run on linux/amd64 and linux/arm64. The `0.1.1` image index, read without logging in, lists linux/amd64 and linux/arm64; that image was not run |
 | Release binaries | yes, for darwin/arm64 and linux/amd64 | `0.1.0-rc.1`: the README commands run as written, from download to `piplon version`; the other archives checked against the signed checksums only. `0.1.1` on linux/amd64: the archive matches `checksums.txt` (its cosign signature was not checked), `piplon version` and `piplon -v` name `0.1.1`, and in an empty directory with no key set, `piplon run` says to run `piplon init`, `piplon init` writes every target commented out (exit 0), and a second `piplon init` refuses to overwrite it (exit 1) |
-| Homebrew tap | yes, for macOS arm64 | with Homebrew 7.0 on macOS arm64, without a prior `brew trust`: `brew install piplon-sh/tap/piplon` of `0.1.0-rc.1`, then `brew upgrade` to `0.1.0-rc.2`; `piplon version` runs, with no Gatekeeper prompt; the formula's URLs and sha256 match the release. Not run on Linux |
+| Homebrew tap | yes, for macOS arm64 | with Homebrew 7.0.22 on macOS arm64, without a prior `brew trust`: `brew install --cask piplon-sh/tap/piplon` of `0.2.0-rc.2`; the binary has no quarantine attribute and `piplon version` runs, with no Gatekeeper prompt. From the `0.1.1` formula: `brew uninstall --formula piplon`, then the same install; with the formula left in place, the cask installs but `/opt/homebrew/bin/piplon` stays on `0.1.1`. Not run on Linux |
 
 ## On a laptop
 
