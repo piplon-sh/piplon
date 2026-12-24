@@ -245,6 +245,8 @@ export function renderPage(d: SiteData): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>piplon, LLM provider status measured around the world</title>
 <meta name="description" content="Latency, errors and prompt cache of LLM providers, measured hourly by piplon probes around the world. Open data.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-mono:400,500|ibm-plex-sans:400,500,600&display=swap">
 <style>${CSS}</style>

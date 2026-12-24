@@ -8,12 +8,15 @@ import { PUBLIC_CACHE, fail, json } from "./http";
 import { enroll, report } from "./ingest";
 import { dataset, incidents, mapProbes, providers, toCSV } from "./read";
 import { formatInstant } from "./report";
+import { FAVICON_ICO, FAVICON_SVG } from "./site/favicon";
 import { loadSite, renderPage } from "./site/page";
 
 export type { Env } from "./db";
 
 const LICENSE = "CC-BY-4.0";
 const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
+
+const ICON_CACHE = { "cache-control": "public, max-age=86400" };
 
 export async function handle(req: Request, env: Env, now: number): Promise<Response> {
   const url = new URL(req.url);
@@ -63,6 +66,10 @@ export async function handle(req: Request, env: Env, now: number): Promise<Respo
           ...PUBLIC_CACHE,
         },
       });
+    case "/favicon.svg":
+      return new Response(FAVICON_SVG, { headers: { "content-type": "image/svg+xml", ...ICON_CACHE } });
+    case "/favicon.ico":
+      return new Response(FAVICON_ICO, { headers: { "content-type": "image/x-icon", ...ICON_CACHE } });
   }
   if (path === "/") {
     return new Response(renderPage(await loadSite(env.DB, now)), {

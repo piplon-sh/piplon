@@ -48,7 +48,7 @@ piplon.sh is planned for v0.2 and does not exist yet. The local dashboard of `pi
 
 ## Logo
 
-`assets/piplon-mark.svg` (currentColor). Minimum size 16 px. Never recolour outside ink/white. Never add a background shape. App icon variants in `assets/`.
+`assets/piplon-mark.svg` (currentColor). Minimum size 16 px. Never recolour outside ink/white, except the favicon of piplon.sh, in accent `#E8541E`. Never add a background shape. App icon variants in `assets/`.
 
 ## Screenshots and GIFs
 
