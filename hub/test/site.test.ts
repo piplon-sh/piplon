@@ -102,6 +102,23 @@ it("inlines the mark of assets/", () => {
   expect(MARK).toBe(readFileSync(join(root, "..", "assets", "piplon-mark.svg"), "utf8").trim());
 });
 
+it("serves the mark in orange as the favicon", async () => {
+  const { html } = await page();
+  expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+  const svg = await handle(new Request("https://piplon.sh/favicon.svg"), newEnv(), 0);
+  expect(svg.status).toBe(200);
+  expect(svg.headers.get("content-type")).toBe("image/svg+xml");
+  const body = await svg.text();
+  expect(body).toContain('viewBox="-12.3 0 1000 1000"');
+  expect(body).toContain('fill="#E8541E"');
+  expect(body).not.toContain("currentColor");
+  const ico = await handle(new Request("https://piplon.sh/favicon.ico"), newEnv(), 0);
+  expect(ico.status).toBe(200);
+  expect(ico.headers.get("content-type")).toBe("image/x-icon");
+  // An .ico starts with 0, type 1, and the number of images.
+  expect([...new Uint8Array(await ico.arrayBuffer()).slice(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
+});
+
 it("escapes the five characters", () => {
   expect(esc(`<a href="x">&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
 });
